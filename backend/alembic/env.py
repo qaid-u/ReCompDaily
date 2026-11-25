@@ -1,3 +1,4 @@
+import app.auth.models  # noqa: F401  (registers the tables on Base.metadata)
 from alembic import context
 from app.config import get_settings
 from app.db import Base, make_engine
@@ -7,7 +8,10 @@ target_metadata = Base.metadata
 if context.is_offline_mode():
     raise RuntimeError("offline migrations are not supported")
 
-with make_engine(get_settings()).connect() as connection:
+# Tests pass their own settings so they can never touch the database in .env.
+settings = context.config.attributes.get("settings") or get_settings()
+
+with make_engine(settings).connect() as connection:
     context.configure(connection=connection, target_metadata=target_metadata)
     with context.begin_transaction():
         context.run_migrations()

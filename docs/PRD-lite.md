@@ -228,6 +228,7 @@ Phone PWA ──HTTPS, same origin──> FastAPI ──> Neon Postgres
 - Recommend: Google OpenID Connect via Authlib, allowing one Google subject ID. An HttpOnly, Secure, SameSite=Lax cookie (30 days) references a revocable database session; Starlette's signed cookie is readable, so it holds no secrets.
 - Alternative: one Argon2-hashed password (pwdlib), with login throttling and command-line reset. (fastapi-users is in maintenance mode.)
 - Main risk: Google account lockout, or redirect trouble in the installed iPhone app. Test in T-02.
+- As built (T-02): during sign-in only, a signed 10-minute cookie holds the state, nonce and PKCE verifier (readable by the browser's owner, not by page scripts). The callback is the one GET that changes data. Sign-in failures redirect to the app with a fixed code instead of returning JSON. The app checks the ID token's audience itself, because Authlib does not require it.
 - Cookie consequence: same origin, so no CORS allowance; cookies need CSRF defence (exact `Origin` check on writes; GET changes nothing). A bearer token avoids that CSRF risk but is script-readable in browser storage.
 
 **Hosting + HTTPS** (all options also depend on AI quota)
