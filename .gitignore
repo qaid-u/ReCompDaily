@@ -1,0 +1,50 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+client_secret*.json
+
+# Dependencies
+node_modules/
+.venv/
+
+# Build output and caches
+dist/
+dev-dist/
+build/
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+.coverage
+.vercel/
+
+# Databases, dumps and exports (personal data)
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.sql
+*.sql.gz
+*.gpg
+*.age
+backups/
+exports/
+pgdata/
+
+# Uploads
+uploads/
+
+# Local files
+*.log
+*.local
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
