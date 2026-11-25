@@ -1,0 +1,36 @@
+# ReComp: tasks
+
+Do in order. Each task is a vertical slice (UI to data, with tests) of at most ~400 changed lines. This is a limit, not an estimate: split any task that would exceed it. Requirements and ACs are in [PRD-lite.md](PRD-lite.md).
+
+## Definition of Done [CONFIRM]
+No template was available; replace this proposed list with the template's.
+- [ ] Linked ACs pass, including negative and unauthenticated cases.
+- [ ] Automated tests cover new logic; CI passes.
+- [ ] Applicable NFRs are checked; UI changes work on a phone.
+- [ ] New record types are included in the export (from T-06).
+- [ ] No secrets or personal data in the repository or logs.
+- [ ] Diff is reviewed and within the size limit; docs are updated.
+- [ ] Deployed and smoke-tested.
+
+## Tasks
+| ✓ | ID | Slice and outcome | FR / US (checks) | After |
+|---|---|---|---|---|
+| ☐ | T-01 | **Setup + CI:** first verify hosting, storage, free AI (text, image, quota, data terms) and confirm the §7 stack; then deploy a skeleton with CI. **Gate:** before any real data, turn on the Vercel model-training opt-out and confirm it (owner has judged the AI provider's use terms acceptable); verify single-project routing, temporary filesystem, free quota, image + strict schema, local-dish quality and cold starts. A failure reopens that choice (PRD §7). | Enables US-001–010; NFR-003 | none |
+| ☐ | T-02 | **Auth:** Google sign-in/out for the one owner; data and AI access denied by default. | FR-001; US-001 | T-01 |
+| ☐ | T-03 | **Targets/settings:** inputs, calculation, overrides, day toggle. Needs approved formula and examples. | FR-002–004; US-002 | T-02 |
+| ☐ | T-04 | **Manual log, create/read:** items and code totals. | FR-005, FR-007; US-003 (AC-009, 012, 013; NFR-007) | T-03 |
+| ☐ | T-05 | **Manual log, update/remove:** recalculation and retained removal. | FR-005–007, FR-011; US-003 (AC-010–013; NFR-006) | T-04 |
+| ☐ | T-06 | **Export/backup:** owner download of all record types so far: entries (including hidden), target inputs and history, day types. | FR-006, FR-019; US-009 (NFR-006) | T-05 |
+| ☐ | T-07 | **Today dashboard:** totals against the day's targets. | FR-007, FR-008; US-004 | T-06 |
+| ☐ | T-08 | **AI text, happy path:** draft, validation, edit, confirm. Not for real use until T-09. | FR-007, FR-009, FR-011, FR-012; US-005 (AC-017, 019, 020, 022, 023; AC-010; NFR-002, 004) | T-07 |
+| ☐ | T-09 | **AI safeguards:** timeout, manual fallback, daily cap. | FR-013, FR-014; US-005 (AC-018, 021, 023; NFR-003) | T-08 |
+| ☐ | T-10 | **AI photo:** reuse review and safeguards; discard photo. | FR-010–014; US-005 (AC-017–023; NFR-001, 004, 005) | T-09 |
+| ☐ | T-11 | **Saved foods:** save, pick or exact match, independent edits, zero AI calls; add saved foods to export. | FR-015, FR-016, FR-019; US-006; AC-034 | T-10 |
+| ☐ | T-12 | **History:** past days and permitted corrections. | FR-004, FR-017; US-007 | T-11 |
+| ☐ | T-13 | **Weight trend:** log, correct, 7-day mean; add weights to export. | FR-018, FR-019; US-008 (AC-031–034) | T-12 |
+| ☐ | T-14 | **PWA/offline polish:** install and offline notice; no cached data view or queue. Check both phones; run a final export and retention check. | FR-019, FR-020; US-010; US-009 (NFR-006–008) | T-13 |
+
+## Spike
+**S-01: Sakuga effects** (after T-01, before any Sakuga control is used; PRD §10). Owner-approved: read `button.js` and `toggle.js`, including the embedded core; patch only vendored copies in this repo, leaving `~/refs/sakuga-vfx` unchanged. Check: no network calls; Off and Low; success-only save effect; effect budget, 0 frames at rest and hidden-tab cancel; reduced motion; canvas `aria-hidden`; contrast; React 19 wrappers; both phones and screen readers. Record each pass or fail and any patches. If Low or success-only effects cannot be done cleanly, report it and propose native controls.
+
+**Backup:** from T-06, download an export before relying on real records; it is manual and has no restore/import. Any later task that adds a record type must add it to the export. AC-034 is fully met once all record types are covered.
