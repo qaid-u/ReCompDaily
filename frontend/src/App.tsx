@@ -9,9 +9,6 @@ const BUTTON =
 
 export default function App() {
   const [view, setView] = useState<View>('loading')
-  const [authError] = useState(() =>
-    new URLSearchParams(window.location.search).get('auth_error'),
-  )
   const [signingOut, setSigningOut] = useState(false)
   const [signOutFailed, setSignOutFailed] = useState(false)
 
@@ -24,14 +21,8 @@ export default function App() {
 
   useEffect(check, [check])
 
-  useEffect(() => {
-    // Drop the error from the address so a reload does not show it again.
-    if (authError !== null) {
-      window.history.replaceState(null, '', window.location.pathname)
-    }
-  }, [authError])
-
-  const retry = () => {
+  // Also used after sign-in, so "signed in" is only shown once the session works.
+  const checkAgain = () => {
     setView('loading')
     check()
   }
@@ -57,12 +48,12 @@ export default function App() {
             <span aria-hidden="true">⚠ </span>
             Could not check sign-in. Check your connection.
           </p>
-          <button type="button" className={BUTTON} onClick={retry}>
+          <button type="button" className={BUTTON} onClick={checkAgain}>
             Retry
           </button>
         </>
       )}
-      {view === 'signed-out' && <SignIn errorCode={authError} />}
+      {view === 'signed-out' && <SignIn onSignedIn={checkAgain} />}
       {view === 'signed-in' && (
         <>
           <p className="mt-4">You are signed in.</p>

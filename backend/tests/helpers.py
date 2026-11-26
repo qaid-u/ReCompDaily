@@ -1,5 +1,6 @@
 """Test values only. None of these work anywhere outside the tests."""
 
+import base64
 from typing import Any
 
 from sqlalchemy import func, select
@@ -9,10 +10,8 @@ from app.config import Settings
 from app.db import Database
 
 ORIGIN = "http://localhost:5173"
-OWNER_SUB = "test-owner-sub"
-CLIENT_ID = "test-client-id"
-CLIENT_SECRET = "canary-client-secret"
-SESSION_SECRET = "canary-session-secret-" + "x" * 32
+TOTP_KEY = b"canary-totp-key-0000"
+TOTP_SECRET = base64.b32encode(TOTP_KEY).decode()
 
 
 def make_settings(**overrides: Any) -> Settings:
@@ -20,9 +19,7 @@ def make_settings(**overrides: Any) -> Settings:
         "app_env": "test",
         "app_origin": ORIGIN,
         "database_url": None,
-        "google_client_id": CLIENT_ID,
-        "google_client_secret": CLIENT_SECRET,
-        "session_secret": SESSION_SECRET,
+        "totp_secret": TOTP_SECRET,
     }
     return Settings(_env_file=None, **(values | overrides))
 

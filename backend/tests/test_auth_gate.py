@@ -8,7 +8,7 @@ import pytest
 from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError
 from starlette.types import Message
 
@@ -26,7 +26,7 @@ from app.auth.sessions import (
 from app.config import Settings
 from app.db import Database
 from app.main import create_app
-from tests.helpers import ORIGIN, OWNER_SUB, make_settings, session_count, with_settings
+from tests.helpers import ORIGIN, make_settings, session_count, with_settings
 
 PROBE = "/api/v1/_probe"
 COOKIE = "recomp_session"
@@ -60,8 +60,7 @@ def client_for(app: FastAPI, token: str | None = None) -> TestClient:
 def test_only_these_routes_are_public() -> None:
     assert PUBLIC_ROUTES == {
         ("GET", "/api/v1/health"),
-        ("GET", "/api/v1/auth/login"),
-        ("GET", "/api/v1/auth/callback"),
+        ("POST", "/api/v1/auth/login"),
     }
 
 
@@ -257,25 +256,24 @@ def test_origin_is_normalised_and_https_means_secure_cookies() -> None:
 
 def test_create_owner_is_repeatable_and_never_replaces(database: Database) -> None:
     with database.session() as db, db.begin():
-        assert create_owner(db, OWNER_SUB) == "Owner created."
-    with database.session() as db, db.begin():
-        assert "Nothing changed" in create_owner(db, OWNER_SUB)
-    with database.session() as db, pytest.raises(ValueError, match="different owner"):
-        create_owner(db, "someone-else")
+        assert create_owner(db) == "Owner created."
     with database.session() as db:
-        assert [owner.google_sub for owner in db.scalars(select(Owner))] == [OWNER_SUB]
-
-
-@pytest.mark.parametrize("value", [None, "", "  ", "has space", "000000000000000000000"])
-def test_create_owner_rejects_unusable_ids(database: Database, value: str | None) -> None:
-    with database.session() as db, pytest.raises(ValueError, match="OWNER_GOOGLE_SUB"):
-        create_owner(db, value)
+        first = db.scalars(select(Owner.id)).all()
+    with database.session() as db, db.begin():
+        assert "Nothing changed" in create_owner(db)
+    with database.session() as db:
+        assert db.scalars(select(Owner.id)).all() == first
 
 
 def test_database_allows_one_owner_only(database: Database, owner_id: uuid.UUID) -> None:
     with database.session() as db, pytest.raises(IntegrityError):
-        db.add(Owner(google_sub="second-owner"))
+        db.add(Owner())
         db.commit()
+
+
+def test_database_rejects_a_negative_failure_count(database: Database, owner_id: uuid.UUID) -> None:
+    with database.session() as db, pytest.raises(IntegrityError):
+        db.execute(update(Owner).values(failed_count=-1))
 
 
 def test_database_rejects_a_session_that_expires_before_it_starts(
@@ -295,6 +293,39 @@ def test_migrations_match_models_and_can_be_reversed(
     command.downgrade(alembic_config, "base")
     command.upgrade(alembic_config, "head")
     command.check(alembic_config)
+
+
+def test_moving_to_code_sign_in_keeps_the_owner_and_sessions(
+    alembic_config: Config, database: Database
+) -> None:
+    command.downgrade(alembic_config, "0003")
+    try:
+        with database.session() as db, db.begin():
+            db.execute(text("INSERT INTO owner (google_sub) VALUES ('old-google-id')"))
+            db.execute(
+                text(
+                    "INSERT INTO auth_session (owner_id, token_hash, created_at, expires_at) "
+                    "SELECT id, 'h', now(), now() + interval '1 day' FROM owner"
+                )
+            )
+    finally:
+        command.upgrade(alembic_config, "head")
+
+    with database.session() as db:
+        owner = db.scalars(select(Owner)).one()
+        assert (owner.failed_count, owner.last_totp_step) == (0, None)
+    assert session_count(database) == 1
+
+
+def test_going_back_to_google_sign_in_never_deletes_the_owner(
+    alembic_config: Config, database: Database, owner_id: uuid.UUID
+) -> None:
+    with pytest.raises(IntegrityError):  # there is no Google account ID to restore
+        command.downgrade(alembic_config, "0003")
+
+    command.check(alembic_config)  # the failed downgrade changed nothing
+    with database.session() as db:
+        assert db.scalars(select(Owner.id)).all() == [owner_id]
 
 
 def test_settings_with_a_changed_origin_keep_the_database(settings: Settings) -> None:
