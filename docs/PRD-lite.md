@@ -197,7 +197,7 @@ Provider facts come from official pages read through a research helper on 2026-1
 **Shape:** one repository, one Vercel project, one origin: a static PWA at `/` and one FastAPI app at `/api/v1` (single-project routing: verify in T-01). Postgres holds the data; only the backend calls AI. Modules: `auth`, `targets`, `entries` (includes history and totals), `estimates` (AI, photo, cap), `saved_foods`, `weight`, `export`. Modules call each other's service functions; only `estimates` knows the provider. No queue, cache, object storage or extra service.
 
 ```
-Phone PWA ──HTTPS, same origin──> FastAPI ──> Neon Postgres
+Phone PWA ──HTTPS, same origin──> FastAPI ──> Supabase Postgres
                                      └──────> AI provider (through adapter)
 ```
 
@@ -215,26 +215,27 @@ Phone PWA ──HTTPS, same origin──> FastAPI ──> Neon Postgres
 - Main risk: function and database cold starts miss NFR-001/002. Measure in T-01.
 
 **Database**
-- Recommend: Neon Free Postgres, Singapore (1 GB per project, scales to zero after 5 minutes), via its pooled connection.
+- Chosen (owner, 2026-11-26, replaces Neon): Supabase Free Postgres, Singapore, used only as Postgres, with the Data API off. The app uses the transaction pooler. Details in [ADR-0002](adr/0002-database-hosting.md).
 - Alternative: SQLite on an always-on host with a persistent disk; simpler, but unsuited to Vercel functions.
-- Main risk: Free restore history is at most 6 hours (1 GB of changes), not enough as a backup.
+- Main risk: Free has no backups to download, and a project with low activity over 7 days may be paused.
 
 **Backup and restore** (SQLite would need a safe file snapshot instead of a dump)
 - Recommend: weekly encrypted `pg_dump` to your computer, also before migrations; restore into an empty database before real use, then quarterly. App export is the readable copy.
 - Alternative: schedule that dump on your computer.
-- Main risk: beyond the restore window you lose changes since the last dump; a skipped dump widens the gap.
+- Main risk: you lose changes since the last dump; a skipped dump widens the gap.
 
 **Auth** (Google chosen 2026-11-25)
 - Recommend: Google OpenID Connect via Authlib, allowing one Google subject ID. An HttpOnly, Secure, SameSite=Lax cookie (30 days) references a revocable database session; Starlette's signed cookie is readable, so it holds no secrets.
 - Alternative: one Argon2-hashed password (pwdlib), with login throttling and command-line reset. (fastapi-users is in maintenance mode.)
 - Main risk: Google account lockout, or redirect trouble in the installed iPhone app. Test in T-02.
+- As built (T-02): during sign-in only, a signed 10-minute cookie holds the state, nonce and PKCE verifier (readable by the browser's owner, not by page scripts). The callback is the one GET that changes data. Sign-in failures redirect to the app with a fixed code instead of returning JSON. The app checks the ID token's audience itself, because Authlib does not require it.
 - Cookie consequence: same origin, so no CORS allowance; cookies need CSRF defence (exact `Origin` check on writes; GET changes nothing). A bearer token avoids that CSRF risk but is script-readable in browser storage.
 
 **Hosting + HTTPS** (all options also depend on AI quota)
 
 | Option | Fit | Main catch |
 |---|---|---|
-| **A. Vercel Hobby + Neon (recommended)** | Your plan; HTTPS; personal/non-commercial use; 4.5 MB request limit | Terms say Vercel may use Hobby "Your Content" to train AI; scope and opt-out unchecked |
+| **A. Vercel Hobby + Supabase (chosen)** | Your plan; HTTPS; personal/non-commercial use; 4.5 MB request limit | Terms say Vercel may use Hobby "Your Content" to train AI; scope and opt-out unchecked |
 | B. Render Free + Neon (alternative) | Runs a web service | Sleeps after 15 minutes, about 1 minute to wake (its own free database expires after 30 days) |
 | C. Own always-on machine + HTTPS tunnel | Can use SQLite | Power, patching and backups are yours; tunnel and domain cost unverified |
 
