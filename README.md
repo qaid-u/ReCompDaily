@@ -53,6 +53,21 @@ npm --prefix frontend run preview
 
 `preview` is at http://localhost:4173 and also proxies `/api` to a running backend. Service worker registration failed in the Claude desktop app's built-in browser but worked in headless Chrome. Installing on a phone needs HTTPS, which comes with deployment.
 
+## Supabase
+The hosted database is Supabase, used only as Postgres ([ADR-0002](docs/adr/0002-database-hosting.md)). Local work and tests can keep using a local PostgreSQL. **Never point `TEST_DATABASE_URL` at Supabase: tests delete rows.** Connecting this app to Supabase has not been tried yet. Do these steps yourself, and never paste the database password into a chat or commit it.
+
+1. In your ReComp project, turn off **Enable Data API** (Integrations, then Data API) before creating any tables.
+2. Under **Connect**, copy two connection strings and add `?sslmode=require` to each. The **transaction pooler** (port 6543) is for the running app. The **session pooler** (port 5432) is for migrations, the owner commands and `pg_dump`. Percent-encode special characters in the password.
+3. Run migrations from a terminal with `DATABASE_URL` set to the session pooler string. A terminal value takes priority over `.env`:
+
+```powershell
+uv run --directory backend alembic upgrade head
+```
+
+4. In the app's environment, set `DATABASE_URL` to the transaction pooler string.
+
+Free projects may be paused after 7 days of low activity and have no backups to download.
+
 ## Google sign-in
 Do these steps yourself, and never paste the client secret into a chat or commit it.
 
