@@ -30,6 +30,8 @@ No template was available; replace this proposed list with the template's.
 | ☐ | T-13 | **Weight trend:** log, correct, 7-day mean; add weights to export. | FR-018, FR-019; US-008 (AC-031–034) | T-12 |
 | ☐ | T-14 | **PWA/offline polish:** install and offline notice; no cached data view or queue. Check both phones; run a final export and retention check. | FR-019, FR-020; US-010; US-009 (NFR-006–008) | T-13 |
 
+**T-02 status (2026-11-25):** code and automated tests written. Still unchecked: real Google sign-in, deployment, and both phones (including the installed iPhone app).
+
 ## Spike
 **S-01: Sakuga effects** (after T-01, before any Sakuga control is used; PRD §10). Owner-approved: read `button.js` and `toggle.js`, including the embedded core; patch only vendored copies in this repo, leaving `~/refs/sakuga-vfx` unchanged. Check: no network calls; Off and Low; success-only save effect; effect budget, 0 frames at rest and hidden-tab cancel; reduced motion; canvas `aria-hidden`; contrast; React 19 wrappers; both phones and screen readers. Record each pass or fail and any patches. If Low or success-only effects cannot be done cleanly, report it and propose native controls.
 

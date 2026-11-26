@@ -14,7 +14,7 @@ Guidance for coding agents working on ReComp, a single-owner food-logging PWA.
 - Propose new dependencies (purpose and licence) and wait for approval.
 - Modular monolith; no empty placeholder folders. Only the backend calls AI.
 - Totals are computed by code. Use `numeric` / `Decimal` for nutrition values, never float.
-- Deny by default: only sign-in routes and `/api/v1/health` may be public.
+- Deny by default: only sign-in routes and `/api/v1/health` may be public. The list is `PUBLIC_ROUTES` in `backend/app/auth/gate.py`; update the route inventory in `tests/test_access.py` when adding routes.
 - Never cache `/api` in the service worker. Never store or log photos.
 - No secrets or personal data in code, tests, logs or commits. Tests use `FakeProvider`.
 - Fake data only until the T-01 terms checks pass.
@@ -38,7 +38,8 @@ Run from the repository root.
 | Backend lint | `uv run --directory backend ruff check .` |
 | Backend format / check | `uv run --directory backend ruff format .` / `uv run --directory backend ruff format --check .` |
 | Backend type-check | `uv run --directory backend mypy` |
-| Backend test | `uv run --directory backend pytest` |
+| Backend test | `uv run --directory backend pytest` (needs `TEST_DATABASE_URL`; database name ends in `_test`; rows are deleted) |
 | Backend audit | `uv run --directory backend pip-audit --skip-editable` |
 | Migrate | `uv run --directory backend alembic upgrade head` |
 | New migration | `uv run --directory backend alembic revision -m "message"` |
+| Owner and sessions | `uv run --directory backend python -m app.auth.cli create-owner` (or `revoke-all`, `show-google-id`) |
