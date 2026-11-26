@@ -14,7 +14,7 @@ Guidance for coding agents working on ReComp, a single-owner food-logging PWA.
 - Propose new dependencies (purpose and licence) and wait for approval.
 - Modular monolith; no empty placeholder folders. Only the backend calls AI.
 - Totals are computed by code. Use `numeric` / `Decimal` for nutrition values, never float.
-- Deny by default: only sign-in routes and `/api/v1/health` may be public. The list is `PUBLIC_ROUTES` in `backend/app/auth/gate.py`; update the route inventory in `tests/test_access.py` when adding routes.
+- There is no sign-in (removed 2026-11-26 by owner decision, to be restored later). Every route is open, so: local only, fake data only, no deployment. Don't add sign-in unasked. Keep `RequestGuard` (`backend/app/guard.py`: exact `Origin` on writes, `no-store`); GET changes nothing. Update the route inventory in `tests/test_access.py` when adding routes.
 - Never cache `/api` in the service worker. Never store or log photos.
 - No secrets or personal data in code, tests, logs or commits. Tests use `FakeProvider`.
 - Fake data only until the T-01 terms checks pass.
@@ -42,4 +42,3 @@ Run from the repository root.
 | Backend audit | `uv run --directory backend pip-audit --skip-editable` |
 | Migrate | `uv run --directory backend alembic upgrade head` |
 | New migration | `uv run --directory backend alembic revision -m "message"` |
-| Owner, sign-in and sessions | `uv run --directory backend python -m app.auth.cli create-owner` (or `unlock`, `revoke-all`; `new-secret` prints a private key, so only the owner runs it) |

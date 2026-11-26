@@ -1,3 +1,10 @@
+"""Unused tables left over from sign-in, which was removed on 2026-11-26.
+
+Migrations 0002-0004 created them. No app code reads or writes them. They are declared
+here so the models still match the migrations, until a migration that drops them is
+approved (or sign-in returns).
+"""
+
 import uuid
 from datetime import datetime
 
@@ -29,9 +36,7 @@ class Owner(Base):
         Uuid, primary_key=True, server_default=text("gen_random_uuid()")
     )
     only_one: Mapped[bool] = mapped_column(server_default=text("true"))
-    # The time step of the last accepted code, so that no code works twice.
     last_totp_step: Mapped[int | None] = mapped_column(BigInteger)
-    # Wrong codes since `failed_window_started_at` (see app/auth/signin.py).
     failed_count: Mapped[int] = mapped_column(server_default=text("0"))
     failed_window_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

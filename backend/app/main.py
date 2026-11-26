@@ -1,16 +1,14 @@
 from fastapi import FastAPI
 
-from app.auth.gate import AccessGate
-from app.auth.routes import register_auth_routes
 from app.config import Settings, get_settings
-from app.db import Database
 from app.errors import install_error_handlers
+from app.guard import RequestGuard
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    database = Database(settings)
-    # API docs are off: only deliberately public routes may be reachable without a session.
+    # There is no sign-in, so every route is open to anyone who can reach the app.
+    # API docs stay off: they are not part of the app.
     app = FastAPI(
         title="ReComp API",
         docs_url=None,
@@ -22,13 +20,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/v1/health")
     def health() -> dict[str, str]:
-        """Public liveness check. Returns no data and does not touch the database."""
+        """Liveness check. Returns no data and does not touch the database."""
         return {"status": "ok"}
 
-    register_auth_routes(app, settings, database)
-
     # Added last, so it is outermost and runs before anything else.
-    app.add_middleware(AccessGate, settings=settings, database=database)
+    app.add_middleware(RequestGuard, settings=settings)
     return app
 
 

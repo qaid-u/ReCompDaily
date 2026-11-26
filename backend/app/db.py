@@ -22,7 +22,7 @@ def make_engine(settings: Settings) -> Engine:
         url,
         poolclass=NullPool,
         connect_args={"prepare_threshold": None, "connect_timeout": 10},
-        # Keeps query values, such as token hashes, out of error messages and logs.
+        # Keeps query values, which will be personal data, out of error messages and logs.
         hide_parameters=True,
     )
 

@@ -1,4 +1,4 @@
-import app.auth.models  # noqa: F401  (registers the tables on Base.metadata)
+import app.legacy_tables  # noqa: F401  (registers the tables on Base.metadata)
 from alembic import context
 from app.config import get_settings
 from app.db import Base, make_engine

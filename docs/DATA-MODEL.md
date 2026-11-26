@@ -70,7 +70,7 @@ Single owner; fixed zone; last write wins across phones; edits overwrite earlier
 
 ## Decisions (2026-11-25)
 - Edits replace old values; removed records stay stored.
-- Google sign-in, one allowed account. **Replaced 2026-11-26** by Google Authenticator codes (migration `0004`).
+- Google sign-in, one allowed account. **Replaced 2026-11-26** by Google Authenticator codes (migration `0004`). **Sign-in was removed the same day and deferred:** `owner` and `auth_session` stay in the schema, unused.
 - Required target inputs: weight, height, age, sex, daily activity, training frequency, duration and intensity, fat-loss rate. Body fat is optional. They stay in `jsonb` (except weight and height) until the rules are approved.
 - Dates before the first target show no target.
 - Removing a meal's last item is blocked; offer to remove the meal.
