@@ -1,12 +1,15 @@
 from fastapi import FastAPI
 
 from app.config import Settings, get_settings
+from app.db import Database
 from app.errors import install_error_handlers
 from app.guard import RequestGuard
+from app.targets.routes import register_target_routes
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    database = Database(settings)
     # There is no sign-in, so every route is open to anyone who can reach the app.
     # API docs stay off: they are not part of the app.
     app = FastAPI(
@@ -22,6 +25,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict[str, str]:
         """Liveness check. Returns no data and does not touch the database."""
         return {"status": "ok"}
+
+    register_target_routes(app, settings, database)
 
     # Added last, so it is outermost and runs before anything else.
     app.add_middleware(RequestGuard, settings=settings)

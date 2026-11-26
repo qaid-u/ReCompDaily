@@ -64,9 +64,9 @@ All MVP. **[CONFIRM]** marks a proposed value or rule, not a decision. "Values" 
 | ID | Requirement |
 |---|---|
 | FR-001 | Only the owner can sign in and out; no public sign-up. Without an owner session, no data is read or changed and no AI call is made. Sign-in is the current 6-digit code from the owner's authenticator app (Google Authenticator). A 24-hour period starts at the first wrong code; after 10 wrong codes in it, new sign-ins are blocked until it ends or the owner unlocks them. |
-| FR-002 | Code calculates separate gym and rest targets (values) from the §1 factors without AI; inputs are shown. Required: weight, height, age, sex, daily activity, training frequency, duration and intensity, fat-loss rate; body fat optional. Formula and macro rules [CONFIRM]. |
-| FR-003 | The owner can override any target and return to the calculated value. A target change applies from today; past days keep theirs [CONFIRM]. |
-| FR-004 | A daily gym/rest toggle selects the target set; untouched days are rest. Past days can be toggled [CONFIRM]. |
+| FR-002 | Code calculates separate gym and rest targets (values) from the §1 factors without AI; inputs are shown. Required: weight, height, age, sex, daily activity, training frequency, duration and intensity, fat-loss rate; body fat optional. Formula and macro rules: [TARGETS.md](TARGETS.md) (approved 2026-11-26). |
+| FR-003 | The owner can override any target and return to the calculated value. A target change applies from today; past days keep theirs. |
+| FR-004 | A daily gym/rest toggle selects the target set; untouched days are rest. Past days can be toggled. |
 | FR-005 | The owner can manually create, view and edit entries of ≥1 item, each with name, portion (quantity, unit; grams allowed) and values ≥0. Units are free text, not converted. Removing the last item is blocked, offering to remove the entry. Edits replace old values. |
 | FR-006 | Removing an entry hides it from views and totals but retains it, and it is exported [CONFIRM]. |
 | FR-007 | Code computes all entry and day totals from item values; model-supplied totals are ignored. |

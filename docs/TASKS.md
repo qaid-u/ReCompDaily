@@ -34,6 +34,10 @@ No template was available; replace this proposed list with the template's.
 - Later tasks no longer wait for T-02. Their unauthenticated checks (the `(U)` ACs) and the Definition of Done's "unauthenticated cases" are deferred with it, and are not met.
 - No deployment and no real data until sign-in is back and those checks pass. This also defers the Definition of Done's "Deployed and smoke-tested".
 
+**T-03 (2026-11-26):** the formula and macro rules in [TARGETS.md](TARGETS.md) are approved. T-03 is split to keep each part within the size limit: (a) calculation, (b) storage, API, overrides and day type, (c) screens. Parts (a) and (b) have code and automated tests; (c) is not built. Migration `0005` has not been applied to Supabase. The owner also confirmed: new targets apply from today and past days keep theirs (FR-003); past days can be toggled (FR-004).
+
+API: `GET` and `PUT /api/v1/targets` (a save sends the inputs and every override that should apply; leaving one out resets it), `GET /api/v1/days/{date}`, `PUT /api/v1/days/{date}/day-type`. Future dates are refused.
+
 ## Spike
 **S-01: Sakuga effects** (after T-01, before any Sakuga control is used; PRD §10). Owner-approved: read `button.js` and `toggle.js`, including the embedded core; patch only vendored copies in this repo, leaving `~/refs/sakuga-vfx` unchanged. Check: no network calls; Off and Low; success-only save effect; effect budget, 0 frames at rest and hidden-tab cancel; reduced motion; canvas `aria-hidden`; contrast; React 19 wrappers; both phones and screen readers. Record each pass or fail and any patches. If Low or success-only effects cannot be done cleanly, report it and propose native controls.
 

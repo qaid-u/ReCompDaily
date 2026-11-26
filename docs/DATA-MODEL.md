@@ -8,7 +8,7 @@ PostgreSQL; no migrations yet. Columns are **NOT NULL unless marked `?`**. `id` 
 |---|---|
 | `owner` (FR-001) | `id`; `only_one boolean` unique, check true; `last_totp_step bigint?` (no code works twice); `failed_count int` ≥0, default 0, and `failed_window_started_at ts?` (limit on wrong codes) |
 | `auth_session` (§7) | `id`; `owner_id`; `token_hash bytea unique`; `created_at ts`; `expires_at ts` > created; `revoked_at ts?`. Cookie holds a random token; DB holds its hash |
-| `target_set` (FR-002–003) | `effective_from date` PK; `formula_version text`; `weight_kg, height_cm numeric(5,2)` >0; `other_inputs jsonb` object; calculated `gym_M`, `rest_M`; nullable `gym_override_M?`, `rest_override_M?`. Effective value = override, else calculated |
+| `target_set` (FR-002–003) | `effective_from date` PK; `formula_version text`; `weight_kg, height_cm numeric(5,2)` >0; `other_inputs jsonb` object; calculated `gym_M?`, `rest_M?`; nullable `gym_override_M?`, `rest_override_M?`. Effective value = override, else calculated. Calculated values are all set, or all empty (no target could be calculated) with every override set (owner, 2026-11-26; migration `0005`) |
 | `day_setting` (FR-004) | `local_date` PK; `day_type text` in (`gym`,`rest`). No row = rest |
 | `meal` (FR-005–006, 017) | `id`; `logged_at ts` (when it counts); `local_date date`; `created_at ts`; `deleted_at ts?` |
 | `meal_item` (FR-005, 011) | `id`; `meal_id`; `position smallint` ≥0; `name varchar(100)` non-blank; `quantity numeric(8,2)` >0 and ≤999999.99; `unit varchar(20)` non-blank; `M`; `source text` in (`manual`,`ai`,`saved`); `deleted_at ts?` |
@@ -50,7 +50,7 @@ Date-key PKs serve "weight series" (read from 6 days before the first point), "t
 - **Original photos: not stored**, in database, files or logs; AI provider retention is separate.
 
 ## Seed and migrations
-Alembic: one reviewed initial migration, later one per change, run as a release step, never at app start. Test on an empty database and a copy with data; dump first. Fix forward in production; add before removing columns. No personal seed data: an operator command creates the owner. Development and CI use fake data. Targets await an approved formula.
+Alembic: one reviewed initial migration, later one per change, run as a release step, never at app start. Test on an empty database and a copy with data; dump first. Fix forward in production; add before removing columns. No personal seed data: an operator command creates the owner. Development and CI use fake data. Target rules are in [TARGETS.md](TARGETS.md).
 
 ## ERD
 ```mermaid
@@ -77,4 +77,4 @@ Single owner; fixed zone; last write wins across phones; edits overwrite earlier
 - Duplicate saved names (same `name_key`) are rejected. No saved-food removal.
 - Units are free text with no conversion. AI usage records are kept.
 
-**Still open:** target formula (Mifflin-St Jeor is only a candidate), activity, training, fat-loss and macro rules, and worked examples.
+**Target rules:** approved 2026-11-26 in [TARGETS.md](TARGETS.md) (`formula_version` `1`).
