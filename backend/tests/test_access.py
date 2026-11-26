@@ -37,6 +37,10 @@ def test_route_inventory_is_known() -> None:
     ]
     assert found == [
         (HEALTH, ["GET"]),
+        ("/api/v1/targets", ["GET"]),
+        ("/api/v1/targets", ["PUT"]),
+        ("/api/v1/days/{day}", ["GET"]),
+        ("/api/v1/days/{day}/day-type", ["PUT"]),
     ]
 
 
