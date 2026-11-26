@@ -59,6 +59,8 @@ Personal, health-adjacent: food, bodyweight, height and other target inputs, tar
 ## §3 Requirements
 All MVP. **[CONFIRM]** marks a proposed value or rule, not a decision. "Values" means kcal, protein, carbs and fat.
 
+**Deferred (owner, 2026-11-26):** FR-001, the unauthenticated criteria marked (U) and TH-02's sign-in controls are not built. Until they are, the app runs locally with fake data only. They still apply before deployment or real data.
+
 | ID | Requirement |
 |---|---|
 | FR-001 | Only the owner can sign in and out; no public sign-up. Without an owner session, no data is read or changed and no AI call is made. Sign-in is the current 6-digit code from the owner's authenticator app (Google Authenticator). A 24-hour period starts at the first wrong code; after 10 wrong codes in it, new sign-ins are blocked until it ends or the owner unlocks them. |
@@ -224,7 +226,7 @@ Phone PWA ──HTTPS, same origin──> FastAPI ──> Supabase Postgres
 - Alternative: schedule that dump on your computer.
 - Main risk: you lose changes since the last dump; a skipped dump widens the gap.
 
-**Auth** (Google Authenticator codes chosen 2026-11-26, replacing Google sign-in)
+**Auth** (Google Authenticator codes chosen 2026-11-26, replacing Google sign-in. **The code was removed the same day and sign-in is deferred**, so most of this is not what runs now: only the `Origin` check on writes and `no-store` remain)
 - Chosen: time-based one-time codes (TOTP, RFC 6238; SHA-1, 6 digits, 30 s, one step either side) built on the standard library. The shared key is the server setting `TOTP_SECRET`, not a database value. An HttpOnly, Secure, SameSite=Lax cookie (30 days) references a revocable database session.
 - Alternatives: Google OpenID Connect (built first, then removed by owner decision); a password as well as the code (not chosen).
 - Main risk: the code is the only factor and has 6 digits. With at most 10 wrong codes in each such period, the estimated chance of a successful guess is about 1% per year of nonstop trying. The same limit lets a stranger block new sign-ins; `unlock` clears it. Anyone who gets the key can sign in.
@@ -283,6 +285,8 @@ Main risk of A: those content terms may conflict with limiting third-party use. 
 
 ## §8 Threat model (APPROVED WITH CHECKS)
 Same conditions as §7. Tests are planned, not run.
+
+**Current state (2026-11-26):** sign-in is deferred, so TH-02 is **not mitigated**: anyone who can reach the app can use it. For now it must run only locally with fake data; writes from other websites are refused by the `Origin` check.
 
 No template was supplied; these five questions are my proposal [CONFIRM].
 

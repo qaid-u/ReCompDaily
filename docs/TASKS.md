@@ -1,6 +1,6 @@
 # ReComp: tasks
 
-Do in order. Each task is a vertical slice (UI to data, with tests) of at most ~400 changed lines. This is a limit, not an estimate: split any task that would exceed it. Requirements and ACs are in [PRD-lite.md](PRD-lite.md).
+Do in order, except where a note below says otherwise. Each task is a vertical slice (UI to data, with tests) of at most ~400 changed lines. This is a limit, not an estimate: split any task that would exceed it. Requirements and ACs are in [PRD-lite.md](PRD-lite.md).
 
 ## Definition of Done [CONFIRM]
 No template was available; replace this proposed list with the template's.
@@ -16,7 +16,7 @@ No template was available; replace this proposed list with the template's.
 | ✓ | ID | Slice and outcome | FR / US (checks) | After |
 |---|---|---|---|---|
 | ☐ | T-01 | **Setup + CI:** first verify hosting, storage, free AI (text, image, quota, data terms) and confirm the §7 stack; then deploy a skeleton with CI. **Gate:** before any real data, turn on the Vercel model-training opt-out and confirm it (owner has judged the AI provider's use terms acceptable); verify single-project routing, temporary filesystem, free quota, image + strict schema, local-dish quality and cold starts. A failure reopens that choice (PRD §7). | Enables US-001–010; NFR-003 | none |
-| ☐ | T-02 | **Auth:** sign-in (Google Authenticator code) and sign-out for the one owner; data and AI access denied by default. | FR-001; US-001 | T-01 |
+| ☐ | T-02 | **Auth (deferred):** sign-in and sign-out for the one owner; data and AI access denied by default. | FR-001; US-001 | T-01 |
 | ☐ | T-03 | **Targets/settings:** inputs, calculation, overrides, day toggle. Needs approved formula and examples. | FR-002–004; US-002 | T-02 |
 | ☐ | T-04 | **Manual log, create/read:** items and code totals. | FR-005, FR-007; US-003 (AC-009, 012, 013; NFR-007) | T-03 |
 | ☐ | T-05 | **Manual log, update/remove:** recalculation and retained removal. | FR-005–007, FR-011; US-003 (AC-010–013; NFR-006) | T-04 |
@@ -30,7 +30,9 @@ No template was available; replace this proposed list with the template's.
 | ☐ | T-13 | **Weight trend:** log, correct, 7-day mean; add weights to export. | FR-018, FR-019; US-008 (AC-031–034) | T-12 |
 | ☐ | T-14 | **PWA/offline polish:** install and offline notice; no cached data view or queue. Check both phones; run a final export and retention check. | FR-019, FR-020; US-010; US-009 (NFR-006–008) | T-13 |
 
-**T-02 status (2026-11-26):** Google sign-in was replaced by Google Authenticator codes; code and automated tests written. Still unchecked: a code from the Google Authenticator app itself, deployment, and both phones (including the installed iPhone app).
+**T-02 deferred (owner, 2026-11-26):** the sign-in code was deleted so the rest of the app can be built first. The last version (Google Authenticator codes) is in commit `e3b0193` on branch `t-02-google-sign-in`. Meanwhile:
+- Later tasks no longer wait for T-02. Their unauthenticated checks (the `(U)` ACs) and the Definition of Done's "unauthenticated cases" are deferred with it, and are not met.
+- No deployment and no real data until sign-in is back and those checks pass. This also defers the Definition of Done's "Deployed and smoke-tested".
 
 ## Spike
 **S-01: Sakuga effects** (after T-01, before any Sakuga control is used; PRD §10). Owner-approved: read `button.js` and `toggle.js`, including the embedded core; patch only vendored copies in this repo, leaving `~/refs/sakuga-vfx` unchanged. Check: no network calls; Off and Low; success-only save effect; effect budget, 0 frames at rest and hidden-tab cancel; reduced motion; canvas `aria-hidden`; contrast; React 19 wrappers; both phones and screen readers. Record each pass or fail and any patches. If Low or success-only effects cannot be done cleanly, report it and propose native controls.
