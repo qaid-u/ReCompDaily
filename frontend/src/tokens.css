@@ -1,0 +1,14 @@
+/* The one source of colours (PRD §10, proposed values). */
+:root {
+  color-scheme: light;
+  --rc-surface: #ffffff;
+  --rc-surface-alt: #f5f3fa;
+  --rc-text: #1f1a2e;
+  --rc-text-muted: #575068;
+  --rc-border: #6b6382;
+  --rc-primary: #4b35a8;
+  --rc-success: #166534;
+  --rc-warning: #854d0e;
+  --rc-danger: #b42318;
+  --rc-focus: #1d4ed8;
+}
