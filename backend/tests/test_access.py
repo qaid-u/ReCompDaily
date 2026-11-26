@@ -20,8 +20,7 @@ def test_route_inventory_is_known() -> None:
     # Anonymous denial for each is in test_auth_gate.py.
     assert found == [
         (HEALTH, ["GET"]),
-        ("/api/v1/auth/login", ["GET"]),
-        ("/api/v1/auth/callback", ["GET"]),
+        ("/api/v1/auth/login", ["POST"]),
         ("/api/v1/auth/session", ["GET"]),
         ("/api/v1/auth/logout", ["POST"]),
     ]

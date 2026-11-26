@@ -20,8 +20,7 @@ logger = logging.getLogger(__name__)
 PUBLIC_ROUTES = frozenset(
     {
         ("GET", "/api/v1/health"),
-        ("GET", "/api/v1/auth/login"),
-        ("GET", "/api/v1/auth/callback"),
+        ("POST", "/api/v1/auth/login"),  # still needs the app's Origin, like every write
     }
 )
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})

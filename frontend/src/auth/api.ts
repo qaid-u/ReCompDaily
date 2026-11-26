@@ -1,4 +1,17 @@
-export const SIGN_IN_URL = '/api/v1/auth/login'
+export type SignInResult = 'ok' | 'wrong' | 'blocked' | 'unavailable'
+
+export async function signIn(code: string): Promise<SignInResult> {
+  const response = await fetch('/api/v1/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  })
+  // Only 204 counts as signed in.
+  if (response.status === 204) return 'ok'
+  if (response.status === 401) return 'wrong'
+  if (response.status === 429) return 'blocked'
+  return 'unavailable'
+}
 
 export async function fetchSignedIn(): Promise<boolean> {
   const response = await fetch('/api/v1/auth/session', { cache: 'no-store' })

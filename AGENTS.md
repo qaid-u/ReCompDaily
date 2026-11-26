@@ -42,4 +42,4 @@ Run from the repository root.
 | Backend audit | `uv run --directory backend pip-audit --skip-editable` |
 | Migrate | `uv run --directory backend alembic upgrade head` |
 | New migration | `uv run --directory backend alembic revision -m "message"` |
-| Owner and sessions | `uv run --directory backend python -m app.auth.cli create-owner` (or `revoke-all`, `show-google-id`) |
+| Owner, sign-in and sessions | `uv run --directory backend python -m app.auth.cli create-owner` (or `unlock`, `revoke-all`; `new-secret` prints a private key, so only the owner runs it) |

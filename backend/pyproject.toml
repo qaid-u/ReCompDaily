@@ -5,10 +5,7 @@ description = "ReComp API"
 requires-python = ">=3.12"
 dependencies = [
     "alembic==1.20.1",
-    "authlib==1.9.10",
     "fastapi==0.165.0",
-    "httpx2==2.16.2",
-    "itsdangerous==2.2.0",
     "psycopg[binary]==3.3.9",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.3",
@@ -17,6 +14,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "httpx2==2.16.2",
     "mypy==2.4.1",
     "pip-audit==2.10.1",
     "pytest==9.2.0",
@@ -35,10 +33,6 @@ per-file-ignores = { "tests/*" = ["S101", "S105", "S106"] }
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["app", "tests", "alembic"]
-
-[[tool.mypy.overrides]]
-module = ["authlib.*"]
-ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

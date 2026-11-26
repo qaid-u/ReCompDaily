@@ -61,7 +61,7 @@ All MVP. **[CONFIRM]** marks a proposed value or rule, not a decision. "Values" 
 
 | ID | Requirement |
 |---|---|
-| FR-001 | Only the owner can sign in and out; no public sign-up. Without an owner session, no data is read or changed and no AI call is made. Sign-in is Google, limited to one account. |
+| FR-001 | Only the owner can sign in and out; no public sign-up. Without an owner session, no data is read or changed and no AI call is made. Sign-in is the current 6-digit code from the owner's authenticator app (Google Authenticator). A 24-hour period starts at the first wrong code; after 10 wrong codes in it, new sign-ins are blocked until it ends or the owner unlocks them. |
 | FR-002 | Code calculates separate gym and rest targets (values) from the §1 factors without AI; inputs are shown. Required: weight, height, age, sex, daily activity, training frequency, duration and intensity, fat-loss rate; body fat optional. Formula and macro rules [CONFIRM]. |
 | FR-003 | The owner can override any target and return to the calculated value. A target change applies from today; past days keep theirs [CONFIRM]. |
 | FR-004 | A daily gym/rest toggle selects the target set; untouched days are rest. Past days can be toggled [CONFIRM]. |
@@ -98,7 +98,7 @@ G/W/T = Given/When/Then. (−) = negative; (U) = unauthenticated. "Denied" = no 
 
 **US-001 Access** (FR-001): As owner, I want private access so only I use my data.
 - AC-001: G the owner account, W I sign in validly, T my data opens; after sign-out it is denied.
-- AC-002 (−): G invalid or non-owner credentials, W sign-in is tried, T no session is created.
+- AC-002 (−): G a wrong, expired or already used code, or blocked sign-in, W sign-in is tried, T no session is created.
 - AC-003 (U): G no session, W a protected page or data request is opened, T denied.
 
 **US-002 Targets and day type** (FR-002–004): As owner, I want gym and rest targets so I can compare intake.
@@ -224,11 +224,12 @@ Phone PWA ──HTTPS, same origin──> FastAPI ──> Supabase Postgres
 - Alternative: schedule that dump on your computer.
 - Main risk: you lose changes since the last dump; a skipped dump widens the gap.
 
-**Auth** (Google chosen 2026-11-25)
-- Recommend: Google OpenID Connect via Authlib, allowing one Google subject ID. An HttpOnly, Secure, SameSite=Lax cookie (30 days) references a revocable database session; Starlette's signed cookie is readable, so it holds no secrets.
-- Alternative: one Argon2-hashed password (pwdlib), with login throttling and command-line reset. (fastapi-users is in maintenance mode.)
-- Main risk: Google account lockout, or redirect trouble in the installed iPhone app. Test in T-02.
-- As built (T-02): during sign-in only, a signed 10-minute cookie holds the state, nonce and PKCE verifier (readable by the browser's owner, not by page scripts). The callback is the one GET that changes data. Sign-in failures redirect to the app with a fixed code instead of returning JSON. The app checks the ID token's audience itself, because Authlib does not require it.
+**Auth** (Google Authenticator codes chosen 2026-11-26, replacing Google sign-in)
+- Chosen: time-based one-time codes (TOTP, RFC 6238; SHA-1, 6 digits, 30 s, one step either side) built on the standard library. The shared key is the server setting `TOTP_SECRET`, not a database value. An HttpOnly, Secure, SameSite=Lax cookie (30 days) references a revocable database session.
+- Alternatives: Google OpenID Connect (built first, then removed by owner decision); a password as well as the code (not chosen).
+- Main risk: the code is the only factor and has 6 digits. With at most 10 wrong codes in each such period, the estimated chance of a successful guess is about 1% per year of nonstop trying. The same limit lets a stranger block new sign-ins; `unlock` clears it. Anyone who gets the key can sign in.
+- As built (T-02): `POST /api/v1/auth/login` needs the app's `Origin` and reads at most 256 bytes. The owner row is locked during each attempt, so parallel requests get no extra guesses and a code works once. Blocked attempts are refused without checking the code. A success does not reset the count; malformed requests don't count.
+- Recovery: new key, then revoke all sessions.
 - Cookie consequence: same origin, so no CORS allowance; cookies need CSRF defence (exact `Origin` check on writes; GET changes nothing). A bearer token avoids that CSRF risk but is script-readable in browser storage.
 
 **Hosting + HTTPS** (all options also depend on AI quota)
@@ -285,32 +286,32 @@ Same conditions as §7. Tests are planned, not run.
 
 No template was supplied; these five questions are my proposal [CONFIRM].
 
-**1. What are we protecting?** Health-adjacent data (§1), photos in transit, sessions, secrets (AI key, database, session, OAuth), AI quota and record survival.
+**1. What are we protecting?** Health-adjacent data (§1), photos in transit, sessions, secrets (AI key, database, session, sign-in key), AI quota and record survival.
 
 **2. Who or what can harm it?** Internet strangers, someone with a stolen session or phone, crafted files or photo text, wrong model output, our bugs and mistakes, and provider loss.
 
-**3. Where are the boundaries?** Phone → API; API → database; API → AI; sign-in provider; hosting, database and repository accounts.
+**3. Where are the boundaries?** Phone → API; API → database; API → AI; the authenticator app and any backup of its key; hosting, database and repository accounts.
 
 **4. What do we do, and how do we verify it?** Automated tests use the fake provider.
 
 | Threat | Design decision | Verifying test |
 |---|---|---|
 | TH-01 AI key exposure | Key only in production server environment; no `VITE_` secrets; redacted logs; secret scan; previews and CI have no real key | CI scans repository and built files with a canary secret in place; force a provider error and find no canary in response or logs |
-| TH-02 Unauthenticated data access | Deny by default; only sign-in routes are public; revocable sessions; CSRF check; `no-store` on API responses; previews never use production data | For every route, anonymous, non-owner, expired and revoked requests are denied with no change or AI call; writes with wrong or missing Origin fail; no private data cached after sign-out |
+| TH-02 Unauthenticated data access | Deny by default; only sign-in routes are public; one-time codes with a limit on wrong guesses; revocable sessions; CSRF check; `no-store` on API responses; previews never use production data | For every route, anonymous, expired and revoked requests are denied with no change or AI call; wrong, reused and blocked codes start no session, also in parallel; writes with wrong or missing Origin fail; no private data cached after sign-out |
 | TH-03 Upload abuse | Photo pipeline limits, enforced before any AI call | Oversize (false or absent length), non-JPEG, spoofed type, corrupt file and pixel bomb are rejected with zero AI calls; a valid photo leaves no stored file or logged bytes, and the AI request has no EXIF |
 | TH-04 Runaway cost (loop or stolen session) | Atomic cap, no retries, token and time limits; no payment method at provider; operator command revokes all sessions; cap 0 stops AI | 50 concurrent requests with cap 20 make exactly 20 fake calls; failures count; a timeout makes one call; cap 0 and revoked sessions make none; check billing setup by hand |
 | TH-05 Prompt injection in photo text | Output is untrusted; no tools, secrets or history in the request; schema and bounds; render as text; owner confirms | Fake returns injected instructions, extra fields and HTML: no action or script runs, extras are dropped, nothing saves before confirm. Real-model injection photo is a manual smoke test |
 | TH-06 Bad numbers | Reject invalid or out-of-bounds values; flag calorie/macro mismatch; code computes totals; owner reviews | Table tests: negative, NaN, infinity, strings, huge and boundary values; mismatch is flagged; false model total is ignored |
 | TH-07 Data loss | Soft delete; export; independent encrypted dumps, several kept; recovery key stored apart; try destructive migrations on a copy | Restore a dump into an empty database and match counts and totals; export matches stored data; removed entries survive both |
 
-**5. What risk remains?** Plausible but wrong estimates, including from injected text; a stolen live session can read and change data until revoked (the cap protects only AI quota); compromised owner or provider accounts (use MFA); providers' handling of submitted data; loss since the last dump.
+**5. What risk remains?** Plausible but wrong estimates, including from injected text; a stolen live session can read and change data until revoked (the cap protects only AI quota); a guessed sign-in code (limited, not impossible); a leaked sign-in key; new sign-ins blocked by a stranger; compromised owner or provider accounts (use MFA); providers' handling of submitted data; loss since the last dump.
 
 ## Unresolved questions
-Since answered (2026-11-25): Google sign-in (question 3); the last 8 backups are kept; the schema in [DATA-MODEL.md](DATA-MODEL.md) is approved.
+Since answered: sign-in (question 3; Google Authenticator codes, 2026-11-26). Since 2026-11-25: the last 8 backups are kept; the schema in [DATA-MODEL.md](DATA-MODEL.md) is approved.
 
 1. **Third-party terms:** do you accept Vercel's Hobby content-training term (after checking scope and opt-out) and the AI providers' consumer-use limits? Who confirms that your use qualifies? If not, what replaces A or Groq?
 2. **Money:** if no free AI option qualifies or works, will you pay (breaking RM0), or ship manual logging first and drop AI from MVP?
-3. **Sign-in:** answered: Google.
+3. **Sign-in:** answered: Google Authenticator codes.
 4. **Backups:** can you run a weekly dump, and is losing up to a week acceptable?
 5. **Limits:** do you accept 20 AI calls a day, the added output bounds, 30-day sessions and my five threat-model questions (or do you have a template)?
 
@@ -329,7 +330,7 @@ This PRD has no §9; the approved data model is in [DATA-MODEL.md](DATA-MODEL.md
 - No effects-level setting, hidden-tab pause or effect limit is documented. README says MIT.
 
 ### Screens
-Phone-first, one column. Bottom navigation: Today, Saved, History, Weight, Settings; Add is Today's main action. Signed out shows Google sign-in only (US-001).
+Phone-first, one column. Bottom navigation: Today, Saved, History, Weight, Settings; Add is Today's main action. Signed out shows only the code sign-in form (US-001).
 
 **Shared states:** loading = static skeleton, never zeros or stale "current" data (AC-015); load error = message + Retry; save error = keep input, "Not saved"; validation = field text + icon, focus first error; offline = banner, keep form in memory, disable save/AI, no queue (US-010); expired or refused session = hide private data, show sign-in. A failed save is never retried automatically.
 

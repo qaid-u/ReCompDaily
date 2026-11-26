@@ -6,8 +6,9 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.auth.totp import decode_secret
+
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
-MIN_SESSION_SECRET_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -24,10 +25,8 @@ class Settings(BaseSettings):
     ai_daily_call_limit: int = Field(default=0, ge=0)
     # The address the browser uses, e.g. https://example.com. Writes must come from it.
     app_origin: str | None = None
-    owner_google_sub: str | None = None
-    google_client_id: str | None = None
-    google_client_secret: SecretStr | None = None
-    session_secret: SecretStr | None = None
+    # The key shared with Google Authenticator (base32). Sign-in is off without it.
+    totp_secret: SecretStr | None = None
 
     @field_validator("app_origin")
     @classmethod
@@ -59,15 +58,9 @@ class Settings(BaseSettings):
         return not (self.app_origin or "").startswith("http://")
 
     @property
-    def sign_in_configured(self) -> bool:
-        secret = self.session_secret.get_secret_value() if self.session_secret else ""
-        return bool(
-            self.app_origin
-            and self.google_client_id
-            and self.google_client_secret
-            and self.google_client_secret.get_secret_value()
-            and len(secret) >= MIN_SESSION_SECRET_LENGTH
-        )
+    def totp_key(self) -> bytes | None:
+        """None when TOTP_SECRET is missing or unusable, which leaves sign-in off."""
+        return decode_secret(self.totp_secret.get_secret_value()) if self.totp_secret else None
 
 
 @lru_cache

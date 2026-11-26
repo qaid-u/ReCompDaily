@@ -2,11 +2,11 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
     LargeBinary,
-    Text,
     UniqueConstraint,
     Uuid,
     text,
@@ -22,14 +22,18 @@ class Owner(Base):
         # Together these two allow at most one row.
         CheckConstraint("only_one", name="ck_owner_only_one"),
         UniqueConstraint("only_one", name="uq_owner_only_one"),
-        UniqueConstraint("google_sub", name="uq_owner_google_sub"),
+        CheckConstraint("failed_count >= 0", name="ck_owner_failed_count"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
         Uuid, primary_key=True, server_default=text("gen_random_uuid()")
     )
     only_one: Mapped[bool] = mapped_column(server_default=text("true"))
-    google_sub: Mapped[str] = mapped_column(Text)
+    # The time step of the last accepted code, so that no code works twice.
+    last_totp_step: Mapped[int | None] = mapped_column(BigInteger)
+    # Wrong codes since `failed_window_started_at` (see app/auth/signin.py).
+    failed_count: Mapped[int] = mapped_column(server_default=text("0"))
+    failed_window_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class AuthSession(Base):
