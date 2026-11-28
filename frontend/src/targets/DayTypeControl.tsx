@@ -1,4 +1,5 @@
 // The gym or rest choice for one day, used by Today and History.
+import Icon from '../icons'
 import { useState } from 'react'
 import { DAY_TYPES, saveDayType, type Day, type DayType } from '../api'
 import { DaySwitch } from '../effects/choices'
@@ -43,7 +44,10 @@ export default function DayTypeControl({
           className="card mt-3 flex items-center justify-between gap-2 py-2"
         >
           <div>
-            <h2 className="text-lg">{DAY_LABEL[day.day_type]} day</h2>
+            <h2 className="flex items-center gap-2 text-lg">
+              <Icon name={day.day_type === 'gym' ? 'dumbbell' : 'moon'} />
+              {DAY_LABEL[day.day_type]} day
+            </h2>
             <p className="text-sm text-(--rc-text-muted)">
               Switch on for a gym day
             </p>
@@ -70,6 +74,10 @@ export default function DayTypeControl({
                   checked={day.day_type === dayType}
                   // Not disabled while saving, which would drop keyboard focus.
                   onChange={() => void choose(dayType)}
+                />
+                <Icon
+                  name={dayType === 'gym' ? 'dumbbell' : 'moon'}
+                  size={18}
                 />
                 {DAY_LABEL[dayType]}
               </label>

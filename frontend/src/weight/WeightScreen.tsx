@@ -1,4 +1,5 @@
 // One bodyweight reading per date, and its 7-day average (FR-018).
+import { IconText } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import {
   ApiError,
@@ -151,14 +152,16 @@ function WeightLog({ initial }: { initial: Weights }) {
           type="submit"
           disabled={saving || !online || !date}
         >
-          {saving ? 'Saving…' : 'Save weight'}
+          <IconText icon="check">{saving ? 'Saving…' : 'Save weight'}</IconText>
         </Button>
         <p role="status" className="min-h-6 text-(--rc-success)">
           {saved && '✓ Weight saved'}
         </p>
       </form>
 
-      <h2 className="mt-6 text-xl">7-day trend</h2>
+      <h2 className="mt-6 text-xl">
+        <IconText icon="progress">7-day trend</IconText>
+      </h2>
       {!latest ? (
         <p className="mt-2">No readings yet.</p>
       ) : (

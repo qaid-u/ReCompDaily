@@ -1,5 +1,5 @@
 import { getProgress } from '../api'
-import Icon from '../icons'
+import Icon, { IconText } from '../icons'
 import { LoadError, Loading, PageTitle } from '../ui'
 import { useLoad } from '../useLoad'
 import LevelBar from './LevelBar'
@@ -28,7 +28,9 @@ export default function ProgressScreen() {
             </p>
           </section>
 
-          <h2 className="mt-6 text-xl">Badges</h2>
+          <h2 className="mt-6 text-xl">
+            <IconText icon="badge">Badges</IconText>
+          </h2>
           <ul className="mt-2 grid grid-cols-2 gap-3 max-[340px]:grid-cols-1">
             {state.data.badges.map((badge) => (
               <li
@@ -49,7 +51,9 @@ export default function ProgressScreen() {
         </>
       )}
 
-      <h2 className="mt-6 text-xl">How it works</h2>
+      <h2 className="mt-6 text-xl">
+        <IconText icon="info">How it works</IconText>
+      </h2>
       <p className="text-sm">Meal star ratings earn no XP.</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         <li>20 XP for each day with a meal logged. Extra meals add none.</li>

@@ -1,4 +1,5 @@
 // Repeating a meal must not silently drop a new meal already being typed.
+import { IconText } from '../icons'
 import { useEffect, useRef } from 'react'
 import Button from '../effects/Button'
 
@@ -24,8 +25,12 @@ export default function ReplaceDraft({
       <p id="replace-draft" className="font-extrabold">
         Replace the new meal you started with a copy of the {at} meal?
       </p>
-      <Button onClick={onReplace}>Replace it</Button>
-      <Button onClick={onKeep}>Keep what I typed</Button>
+      <Button onClick={onReplace}>
+        <IconText icon="repeat">Replace it</IconText>
+      </Button>
+      <Button onClick={onKeep}>
+        <IconText icon="close">Keep what I typed</IconText>
+      </Button>
     </div>
   )
 }

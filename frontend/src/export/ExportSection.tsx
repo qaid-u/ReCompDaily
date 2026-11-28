@@ -1,5 +1,6 @@
 // The owner's copy of the records (FR-019). A file is offered only once all of it
 // has arrived and its record counts match (AC-035).
+import { IconText } from '../icons'
 import { useEffect, useRef, useState } from 'react'
 import { getExport, type ExportCounts } from '../api'
 import Button, { type ButtonElement } from '../effects/Button'
@@ -86,16 +87,19 @@ export default function ExportSection() {
       </p>
       <Button
         ref={button}
+        variant="primary"
         // Not disabled while preparing, which would drop keyboard focus.
         onClick={() => {
           if (!preparing) void prepare()
         }}
       >
-        {preparing
-          ? 'Preparing…'
-          : state.status === 'failed'
-            ? 'Retry'
-            : 'Prepare export'}
+        <IconText icon={state.status === 'failed' ? 'repeat' : 'sparkles'}>
+          {preparing
+            ? 'Preparing…'
+            : state.status === 'failed'
+              ? 'Retry'
+              : 'Prepare export'}
+        </IconText>
       </Button>
       {state.status === 'preparing' && (
         <LoadingBar
@@ -123,7 +127,7 @@ export default function ExportSection() {
           download={state.name}
           className="button button-primary flex items-center justify-center"
         >
-          Download file
+          <IconText icon="download">Download file</IconText>
         </a>
       )}
     </section>

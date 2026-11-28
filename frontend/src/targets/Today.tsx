@@ -11,7 +11,7 @@ import {
 import MealList from '../entries/MealList'
 import Button from '../effects/Button'
 import { useSakuga } from '../effects/loader'
-import Icon from '../icons'
+import Icon, { IconText } from '../icons'
 import GameCard from '../progress/GameCard'
 import { LoadError, Loading, PageTitle } from '../ui'
 import { useLoad } from '../useLoad'
@@ -65,7 +65,7 @@ function AddMealAction() {
     return (
       <div className="mt-3">
         <Button variant="primary" onClick={() => (location.hash = '#add')}>
-          Add meal
+          <IconText icon="plus">Add meal</IconText>
         </Button>
       </div>
     )
@@ -144,7 +144,9 @@ function DayCard({
         </p>
       )}
 
-      <h2 className="mt-6 text-xl">Meals</h2>
+      <h2 className="mt-6 text-xl">
+        <IconText icon="meal">Meals</IconText>
+      </h2>
       <MealList day={meals} onRepeat={onRepeat} />
     </>
   )
