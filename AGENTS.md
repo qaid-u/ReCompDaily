@@ -14,7 +14,7 @@ Guidance for coding agents working on ReComp, a single-owner food-logging PWA.
 - Propose new dependencies (purpose and licence) and wait for approval.
 - Modular monolith; no empty placeholder folders. Only the backend calls AI.
 - Totals are computed by code. Use `numeric` / `Decimal` for nutrition values, never float.
-- There is no sign-in (removed 2026-11-26 by owner decision, to be restored later). Every route is open, so: local only, fake data only, no deployment. Don't add sign-in unasked. Keep `RequestGuard` (`backend/app/guard.py`: exact `Origin` on writes, `no-store`); GET changes nothing. Update the route inventory in `tests/test_access.py` when adding routes.
+- There is no sign-in (removed 2026-11-26 by owner decision, to be restored later). Every route is open, so: fake data only. Run it locally, or deploy only to the Vercel project `recompdaily`, which must keep Vercel Authentication on **all** deployments (owner, 2026-11-28, replacing "no deployment"). Without asking, never weaken that protection, create a bypass secret or shareable link (`vercel curl` creates one), or deploy elsewhere. Don't add sign-in unasked. Keep `RequestGuard` (`backend/app/guard.py`: exact `Origin` on writes, `no-store`); GET changes nothing. Update the route inventory in `tests/test_access.py` when adding routes.
 - Never cache `/api` in the service worker. Never store or log photos.
 - No secrets or personal data in code, tests, logs or commits. Tests use `FakeProvider`.
 - Fake data only until the T-01 terms checks pass.
