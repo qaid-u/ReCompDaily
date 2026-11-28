@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from uuid import UUID
 
 from fastapi import FastAPI, Response
 from starlette.responses import JSONResponse
@@ -26,6 +27,41 @@ def register_entry_routes(app: FastAPI, database: Database) -> None:
         if not created:
             response.status_code = 200  # the same save, sent again
         return meal
+
+    def meal_not_found() -> JSONResponse:
+        return problem(404, "meal_not_found", "This meal does not exist or was removed")
+
+    @app.get("/api/v1/meals/{meal_id}", response_model=service.MealView)
+    def read_meal(meal_id: UUID) -> service.MealView | JSONResponse:
+        try:
+            with database.session() as db:
+                return service.read_meal(db, meal_id)
+        except service.MealNotFound:
+            return meal_not_found()
+
+    @app.put("/api/v1/meals/{meal_id}", response_model=service.MealView)
+    def edit_meal(meal_id: UUID, edit: service.MealEdit) -> service.MealView | JSONResponse:
+        try:
+            with database.session() as db, db.begin():
+                return service.edit_meal(db, meal_id, edit, now())
+        except service.MealNotFound:
+            return meal_not_found()
+        except service.ItemIdTaken:
+            return problem(
+                422,
+                "item_id_taken",
+                "An item ID belongs to another meal",
+                errors=[{"field": "body.items", "message": "an item belongs to another meal"}],
+            )
+
+    @app.delete("/api/v1/meals/{meal_id}", status_code=204, response_model=None)
+    def remove_meal(meal_id: UUID) -> Response:
+        try:
+            with database.session() as db, db.begin():
+                service.remove_meal(db, meal_id, now())
+        except service.MealNotFound:
+            return meal_not_found()
+        return Response(status_code=204)
 
     @app.get("/api/v1/days/{day}/meals", response_model=service.DayMeals)
     def read_day_meals(day: date) -> service.DayMeals | JSONResponse:
