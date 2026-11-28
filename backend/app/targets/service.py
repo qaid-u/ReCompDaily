@@ -177,6 +177,13 @@ def target_view(db: Session, day: date) -> TargetView | None:
     )
 
 
+def all_records(db: Session) -> tuple[list[TargetSet], list[DaySetting]]:
+    """The whole target history and every stored day type, for the export (FR-019)."""
+    target_sets = db.scalars(select(TargetSet).order_by(TargetSet.effective_from))
+    day_settings = db.scalars(select(DaySetting).order_by(DaySetting.local_date))
+    return list(target_sets), list(day_settings)
+
+
 def day_view(db: Session, day: date) -> DayView:
     setting = db.get(DaySetting, day)
     day_type: DayType = "gym" if setting is not None and setting.day_type == "gym" else "rest"
