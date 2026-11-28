@@ -1,5 +1,6 @@
 // Every total shown here was worked out by the backend.
-import { VALUES, trimDecimal, type DayMeals, type Totals } from '../api'
+import { trimDecimal, type DayMeals } from '../api'
+import { summary } from './summary'
 
 // Entries belong to days in Malaysia, whatever zone the phone is in.
 const time = new Intl.DateTimeFormat('en-MY', {
@@ -7,15 +8,6 @@ const time = new Intl.DateTimeFormat('en-MY', {
   hour: 'numeric',
   minute: '2-digit',
 })
-
-const SHORT = { kcal: 'kcal', protein_g: 'P', carbs_g: 'C', fat_g: 'F' }
-
-const summary = (amounts: Totals) =>
-  VALUES.map((value) =>
-    value === 'kcal'
-      ? `${trimDecimal(amounts[value])} ${SHORT[value]}`
-      : `${SHORT[value]} ${trimDecimal(amounts[value])} g`,
-  ).join(' · ')
 
 export default function MealList({ day }: { day: DayMeals }) {
   if (day.meals.length === 0) return <p className="mt-2">No meals yet.</p>

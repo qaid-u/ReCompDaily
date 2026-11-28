@@ -224,8 +224,11 @@ test('removing the last item offers to remove the meal instead', async () => {
   expect(input(1, 'Name').value).toBe('Rice')
   expect(removals()).toHaveLength(0)
   // With a second item again, that explanation no longer applies.
-  press('Add another item')
+  const add = screen.getByRole('button', { name: 'Add another item' })
+  add.focus()
+  fireEvent.click(add)
   expect(screen.queryByText(/needs at least one item/)).toBeNull()
+  expect(document.activeElement).toBe(add) // the question does not take focus
 })
 
 test('an unconfirmed removal says so and can be tried again', async () => {

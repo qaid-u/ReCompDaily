@@ -68,12 +68,12 @@ All MVP. **[CONFIRM]** marks a proposed value or rule, not a decision. "Values" 
 | FR-003 | The owner can override any target and return to the calculated value. A target change applies from today; past days keep theirs. |
 | FR-004 | A daily gym/rest toggle selects the target set; untouched days are rest. Past days can be toggled. |
 | FR-005 | The owner can manually create, view and edit entries of ≥1 item, each with name, portion (quantity, unit; grams allowed) and values ≥0. Units are free text, not converted. An entry has at most 20 items. Removing the last item is blocked, offering to remove the entry. Edits replace old values. |
-| FR-006 | Removing an entry hides it from views and totals but retains it, and it is exported [CONFIRM]. |
+| FR-006 | Removing an entry asks for confirmation. It hides the entry from views and totals but retains it, and it is exported. The app cannot restore it (owner, 2026-11-28). |
 | FR-007 | Code computes all entry and day totals from item values; model-supplied totals are ignored. |
 | FR-008 | Today shows day type, entries, and total, target and remainder (or excess) for each value. |
 | FR-009 | A text description produces editable items with portions and values; nothing is saved until confirmed [CONFIRM]. |
 | FR-010 | A meal photo does the same as FR-009. |
-| FR-011 | The owner can edit, add or remove draft items, and edit saved ones, with zero AI calls. Changing only quantity scales values proportionally [CONFIRM]. |
+| FR-011 | The owner can edit, add or remove draft items, and edit saved ones, with zero AI calls. Changing only a saved item's quantity scales its calories and macros from the values loaded when editing began; typing one of those values stops this for the item (owner, 2026-11-28). An item with a different unit is not scaled. Items being typed in are not scaled; AI drafts are decided with T-08. |
 | FR-012 | Model output with bad structure, no items, or missing, non-numeric or negative values is rejected. An item whose kcal differs >25% from 4P+4C+9F is flagged for review [CONFIRM]. |
 | FR-013 | On AI error, timeout (30 s [CONFIRM]) or rejected output, manual entry opens with typed text kept. No automatic retry [CONFIRM]. |
 | FR-014 | A daily cap counts every outbound AI call, including failures. At the cap, no call is made; a message gives the reset time and offers manual and saved entry. Cap value and midnight Malaysia-time reset [CONFIRM]. |
@@ -112,7 +112,7 @@ G/W/T = Given/When/Then. (−) = negative; (U) = unauthenticated. "Denied" = no 
 
 **US-003 Log and correct** (FR-005–007, FR-011): As owner, I want to log and correct meals so my record is useful.
 - AC-009: G two valid items, W saved, T the entry total is their code-calculated sum.
-- AC-010: G a draft or saved entry, W an item is added, edited or removed, T totals recalculate with zero AI calls; quantity-only changes scale values.
+- AC-010: G a draft or saved entry, W an item is added, edited or removed, T totals recalculate with zero AI calls; quantity-only changes to a saved item scale its values (FR-011).
 - AC-011: G a saved entry, W removed, T it leaves views and totals but appears in stored records.
 - AC-012 (−): G a blank name, nonpositive quantity or negative value, W saved, T it is rejected and stored data is unchanged.
 - AC-013 (U): G no session, W entries are read, created, edited or removed, T denied.
@@ -280,7 +280,7 @@ Main risk of A: those content terms may conflict with limiting third-party use. 
 - Main risk: a cached old frontend meets a changed API; prompt to update.
 
 **IDs**
-- Recommend: server-generated UUIDv4; an ID never grants access. **Exception (owner, 2026-11-27):** the browser makes a meal's UUIDv4, so that a save sent twice stores one entry. Alternative: integer sequences, smaller and ordered.
+- Recommend: server-generated UUIDv4; an ID never grants access. **Exceptions (owner):** the browser makes a meal's UUIDv4 (2026-11-27), and that of each item added in an edit (2026-11-28), so that a save sent twice stores nothing twice. Alternative: integer sequences, smaller and ordered.
 - Main risk: UUIDv4 gives no order; sort by timestamps.
 
 ## §8 Threat model (APPROVED WITH CHECKS)

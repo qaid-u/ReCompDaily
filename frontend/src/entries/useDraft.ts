@@ -9,17 +9,17 @@ import {
   type Item,
   type ItemField,
 } from '../api'
+import { typed, type DraftItem } from './draftMath'
 
 export const MAX_ITEMS = 20
 export const ITEM_FIELDS: ItemField[] = [...ITEM_TEXT, ...VALUES]
 
-// The browser makes the ID of each new item, as it does for a new entry.
-export type DraftItem = Item & { id: string }
 export type Failure = {
   fields: Record<string, string>
   general: string[]
 }
 
+// The browser makes the ID of each new item, as it does for a new entry.
 const emptyItem = (): DraftItem => ({
   id: crypto.randomUUID(),
   name: '',
@@ -67,7 +67,7 @@ export function useItems(start: () => DraftItem[]) {
     if (saving) return
     setItems((current) =>
       current.map((item, at) =>
-        at === index ? { ...item, [field]: value } : item,
+        at === index ? typed(item, field, value) : item,
       ),
     )
   }

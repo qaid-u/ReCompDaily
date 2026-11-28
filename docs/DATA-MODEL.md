@@ -26,6 +26,7 @@ PostgreSQL; Alembic migrations are the schema's source. Columns are **NOT NULL u
 
 ## Gotchas
 - **Repeated saves:** the browser makes `meal.id` (UUIDv4) before saving (owner, 2026-11-27). The same ID with the same items returns the stored entry; with other content, or for a removed entry, it is refused.
+- **Edits (2026-11-28):** an edit sends every item the meal should have; the browser makes the ID (UUIDv4) of an added one (owner). Kept items are updated in place and keep their `source`; left-out items get `deleted_at`. The meal's time and day stay. The last edit wins, so one that lists an item removed meanwhile brings it back; it never brings back a removed meal. Changes to one meal take turns (row lock on `meal`).
 - **Not set up yet:** the app database role without DELETE (see Foreign keys). No migration creates it; it is needed before real data.
 - **Day boundary:** the server derives `local_date` from `logged_at` at midnight `Asia/Kuala_Lumpur`, also for backdated meals. `CHECK (local_date = (logged_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date)` (test in migration). Travel doesn't change the zone. Weight and day settings are plain dates.
 - **Precision:** use SQL `numeric` and Python `Decimal`, never float; round half-up to 2 places per item. The server sums saved values; display rounding comes last. Send decimals as JSON strings; draft sums in the browser use integer hundredths. The upper checks also reject `NaN`.
