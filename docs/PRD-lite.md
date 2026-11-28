@@ -83,6 +83,7 @@ All MVP. **[CONFIRM]** marks a proposed value or rule, not a decision. "Values" 
 | FR-018 | The owner can add and correct one bodyweight (kg) per date [CONFIRM] and see a 7-day trend: the mean of readings in the 7 calendar days ending on each date; missing days are ignored [CONFIRM]. |
 | FR-019 | The owner can download all food entries (including hidden), saved foods, target inputs and history, day types and weights, as one unencrypted JSON file that the app cannot import (owner, 2026-11-28). |
 | FR-020 | The app is installable on Android and iPhone. With no connection, an open app says it is offline and never reports an unsaved change as saved. Offline launch and data viewing are not supported. |
+| FR-021 | Game progress (owner, 2026-11-28), worked out from stored records on each read; nothing new is stored. **Logged day:** at least one meal not removed. **XP:** 20 per logged day (today counts at once) and 10 per value on target on a logged day that has ended; extra meals add none. **On target** (bounds included, of that day's target for its day type): kcal 90–110%, protein 90–130%, carbs and fat 80–120%; none without a target or for a target of 0. **Level:** 1, plus 1 per 200 XP. **Streak:** logged days in a row; an unfinished today does not break it. **Badges:** first logged day; streaks of 3, 7 and 30 days; first protein day on target; first day with all four on target; 10 such days. Removing or editing meals, or changing a day type or today's targets, can change progress, badges included. A new badge or level is announced only if won since the app was opened. |
 
 | ID | Non-functional requirement and test |
 |---|---|
@@ -156,6 +157,10 @@ G/W/T = Given/When/Then. (−) = negative; (U) = unauthenticated. "Denied" = no 
 - AC-037: G either phone online, W installed and launched, T it opens as a standalone app.
 - AC-038 (−): G the open app loses connection, W I save, T it shows offline or failed, never saved, and queues nothing.
 - AC-039 (U): G no session, W the installed app launches online, T only sign-in shows.
+**US-011 Game progress** (FR-021): As owner, I want a streak, levels and badges so logging is more rewarding.
+- AC-040: G known meals, targets and day types, W progress is read, T XP, level, streak and badges match FR-021, including both bounds of each range.
+- AC-041 (−): G values below or above a range, or an unfinished today, W progress is read, T no on-target XP is given for them.
+- AC-042 (−): G progress fails to load, W Today opens, T the day, targets and meals still show, with a way to load progress again.
 
 ## §5 Roles
 | Role | Access |
@@ -184,6 +189,7 @@ Acceptance covers each item's bucket; rules marked [CONFIRM] elsewhere remain op
 | PWA install | MVP | Installability is confirmed. |
 | Offline view | Out of scope | I chose online only; only an offline notice is included. |
 | Barcode scan | Later | Not requested; packaged-food share is unknown. |
+| Game progress: streak, XP, levels, badges | MVP (added 2026-11-28) | Owner request. Calculated only. Risk: scores can make eating stressful; eating below a range earns nothing for that value. |
 | Weekly summary | Later | Daily views and trend come first. |
 | Offline logging queue | Out of scope | Conflicts with online only. |
 | Multi-user | Out of scope | Single-user product. |
@@ -322,6 +328,7 @@ Since answered: sign-in (question 3; Google Authenticator codes, 2026-11-26). Si
 T-01 must also verify: routing both apps in one Vercel project, Vercel's temporary filesystem, Groq free quota and image + strict schema, estimate quality on local dishes, and cold-start times.
 
 ## §10 Screens (PROPOSED)
+**Update (owner, 2026-11-28):** the screens now follow a Figma Make design (brief in [FIGMA-PROMPT.md](FIGMA-PROMPT.md)): navy `#1D1A4A`, lavender `#B8B3FF`, white, thick outlines and solid offset shadows, with Nunito served by the app (`@fontsource/nunito`, OFL-1.1). [tokens.css](../frontend/src/tokens.css) is the source of truth and **replaces the colour table below**. Only built screens were restyled (Today, Add, Edit, Settings), plus a new Progress screen for FR-021; the navigation is Today, Progress, Settings. The design's other screens wait for their tasks. Rewards use a short CSS burst, off with reduced motion; the effects setting and Sakuga controls below are not built.
 This PRD has no §9; the approved data model is in [DATA-MODEL.md](DATA-MODEL.md). New values are [CONFIRM].
 
 **Style reference** (`c3dabb1`; read README, SKILL.md and listings only):

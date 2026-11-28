@@ -108,6 +108,9 @@ class Totals(BaseModel):
     fat_g: Decimal
 
 
+NO_TOTALS = Totals(**dict.fromkeys(VALUES, Decimal("0.00")))
+
+
 class MealView(BaseModel):
     id: UUID
     logged_at: datetime
@@ -138,7 +141,7 @@ def _content(items: Sequence[Item]) -> list[tuple[object, ...]]:
     return [tuple(getattr(item, field) for field in ITEM_FIELDS) for item in items]
 
 
-def _totals(parts: Sequence[Item] | Sequence[Totals]) -> Totals:
+def _totals(parts: Sequence[Item] | Sequence[Totals] | Sequence[MealItem]) -> Totals:
     return Totals(
         **{
             value: sum((getattr(part, value) for part in parts), Decimal("0.00"))
@@ -256,6 +259,22 @@ def all_meals(db: Session) -> list[tuple[Meal, list[MealItem]]]:
     for item in db.scalars(select(MealItem).order_by(MealItem.position, MealItem.id)):
         items.setdefault(item.meal_id, []).append(item)
     return [(meal, items.get(meal.id, [])) for meal in meals]
+
+
+def totals_by_day(db: Session, last_day: date) -> dict[date, Totals]:
+    """The totals of every day up to `last_day` that has an entry which is not removed."""
+    # One query for all days. The outer join keeps an entry's day even without items.
+    rows = db.execute(
+        select(Meal.local_date, MealItem)
+        .outerjoin(MealItem, (MealItem.meal_id == Meal.id) & MealItem.deleted_at.is_(None))
+        .where(Meal.deleted_at.is_(None), Meal.local_date <= last_day)
+    )
+    items: dict[date, list[MealItem]] = {}
+    for day, item in rows:
+        found = items.setdefault(day, [])
+        if item is not None:
+            found.append(item)
+    return {day: _totals(found) for day, found in items.items()}
 
 
 def day_meals(db: Session, day: date) -> DayMeals:
