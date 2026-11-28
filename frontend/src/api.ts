@@ -1,4 +1,4 @@
-// The backend's target and day routes. Decimals travel as strings: never turn them
+// The backend's routes. Decimals travel as strings: never turn them
 // into numbers here, and leave every calculation to the backend.
 
 export const DAY_TYPES = ['rest', 'gym'] as const
@@ -33,7 +33,11 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  path: string,
+  body?: unknown,
+  method = 'PUT',
+): Promise<T> {
   let response: Response
   let data: unknown
   try {
@@ -41,7 +45,7 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
       cache: 'no-store',
       signal: AbortSignal.timeout(20_000),
       ...(body !== undefined && {
-        method: 'PUT',
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       }),
@@ -68,6 +72,27 @@ export const getDay = (date: string) => request<Day>(`/days/${date}`)
 
 export const saveDayType = (date: string, dayType: DayType) =>
   request<Day>(`/days/${date}/day-type`, { day_type: dayType })
+
+export const ITEM_TEXT = ['name', 'quantity', 'unit'] as const
+export type ItemField = (typeof ITEM_TEXT)[number] | Value
+
+export type Item = Record<ItemField, string>
+export type Totals = Record<Value, string>
+export type Meal = {
+  id: string
+  logged_at: string
+  local_date: string
+  items: Item[]
+  totals: Totals
+}
+export type DayMeals = { date: string; meals: Meal[]; totals: Totals }
+
+export const getDayMeals = (date: string) =>
+  request<DayMeals>(`/days/${date}/meals`)
+
+/** Sending the same ID and items again stores nothing new. */
+export const createMeal = (meal: { id: string; items: Partial<Item>[] }) =>
+  request<Meal>('/meals', meal, 'POST')
 
 /** "1910.00" becomes "1910" and "70.50" becomes "70.5", without using numbers. */
 export const trimDecimal = (value: string) =>

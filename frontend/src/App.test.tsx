@@ -1,13 +1,16 @@
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Amounts, ByDayType, Target } from './api'
 import App from './App'
+import {
+  calls,
+  noMeals,
+  problem,
+  reply,
+  sent,
+  startFakeApi,
+  stopFakeApi,
+} from './testing'
 
 // Worked example A in docs/TARGETS.md: an invented person.
 const amounts = (kcal: string, carbs: string): Amounts => ({
@@ -52,45 +55,11 @@ const restDay = {
   target: calculated.rest,
 }
 
-type Reply = { status?: number; body: unknown }
-let replies: Record<string, Reply[]>
-let calls: { key: string; body: unknown }[]
-
-/** Each request takes the next reply listed for it. The last one repeats. */
-function reply(key: string, ...listed: Reply[]) {
-  replies[key] = listed
-}
-
-const problem = (code: string, ...fields: [string, string][]): Reply => ({
-  status: 422,
-  body: {
-    code,
-    errors: fields.map(([field, message]) => ({ field, message })),
-  },
-})
-
 beforeEach(() => {
-  replies = {}
-  calls = []
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string, init: RequestInit) => {
-      const key = `${init.method ?? 'GET'} ${url.replace('/api/v1', '')}`
-      calls.push({ key, body: init.body && JSON.parse(init.body as string) })
-      const listed = replies[key]
-      if (!listed) throw new TypeError('network error')
-      const { status = 200, body } =
-        listed.length > 1 ? listed.shift()! : listed[0]
-      return new Response(JSON.stringify(body), { status })
-    }),
-  )
-  window.location.hash = ''
+  startFakeApi()
+  reply('GET /days/2026-01-15/meals', { body: noMeals })
 })
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
+afterEach(stopFakeApi)
 
 const current = (saved: Target | null) => ({
   body: { today: '2026-01-15', target: saved },
@@ -103,7 +72,6 @@ const type = (name: string | RegExp, value: string) =>
   fireEvent.change(field(name), { target: { value } })
 const save = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Save targets' }))
-const sent = (key: string) => calls.find((call) => call.key === key)?.body
 
 async function openSettings(saved: Target | null) {
   reply('GET /targets', current(saved))
@@ -121,7 +89,7 @@ test('today shows the rest target and keeps a saved switch to gym', async () => 
 
   render(<App />)
 
-  expect(screen.getByRole('status').textContent).toBe('Loading')
+  expect(screen.getByText('Loading')).toBeDefined()
   await screen.findByText('1910')
   expect(radio('Rest').checked).toBe(true)
 
@@ -180,7 +148,7 @@ test('coming back to the page reads today again', async () => {
   fireEvent(document, new Event('visibilitychange'))
 
   await screen.findByText('1910')
-  expect(calls.length).toBe(before + 2)
+  expect(calls.length).toBe(before + 3)
 })
 
 test('the first save sends text and shows the calculated targets', async () => {
