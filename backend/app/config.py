@@ -14,7 +14,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore", hide_input_in_errors=True)
 
     app_env: Literal["development", "test", "production"] = "production"
-    app_tz: str = "Asia/Kuala_Lumpur"
+    # Fixed: the database checks each entry's date in this zone (docs/DATA-MODEL.md).
+    app_tz: Literal["Asia/Kuala_Lumpur"] = "Asia/Kuala_Lumpur"
     database_url: SecretStr | None = None
     ai_provider: str = "fake"
     ai_provider_key: SecretStr | None = None

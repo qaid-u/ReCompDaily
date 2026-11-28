@@ -101,7 +101,7 @@ The backend reads `.env` in the repository root; real environment variables take
 | Name | Meaning | If unset |
 |---|---|---|
 | `APP_ENV` | `development`, `test` or `production` | `production` |
-| `APP_TZ` | App time zone. Not `TZ`, which a host may reserve (unverified) | `Asia/Kuala_Lumpur` |
+| `APP_TZ` | App time zone; only the default is accepted. Not `TZ`, which a host may reserve (unverified) | `Asia/Kuala_Lumpur` |
 | `DATABASE_URL` | `postgresql://...` connection string | migrations fail |
 | `AI_PROVIDER` | Only `fake` so far; refused in production | `fake` |
 | `AI_PROVIDER_KEY` | AI key, server only. Never use a `VITE_` prefix | none |

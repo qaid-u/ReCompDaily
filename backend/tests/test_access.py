@@ -41,6 +41,8 @@ def test_route_inventory_is_known() -> None:
         ("/api/v1/targets", ["PUT"]),
         ("/api/v1/days/{day}", ["GET"]),
         ("/api/v1/days/{day}/day-type", ["PUT"]),
+        ("/api/v1/meals", ["POST"]),
+        ("/api/v1/days/{day}/meals", ["GET"]),
     ]
 
 
@@ -169,6 +171,11 @@ def test_unsafe_origins_stop_startup_without_printing_secrets(env: str, origin: 
     with pytest.raises(ValueError) as error:
         make_settings(app_env=env, app_origin=origin, ai_provider_key="canary-key")
     assert "canary" not in str(error.value)
+
+
+def test_another_time_zone_stops_startup() -> None:
+    with pytest.raises(ValueError, match="app_tz"):
+        make_settings(app_tz="Europe/London")
 
 
 def test_origin_is_normalised() -> None:

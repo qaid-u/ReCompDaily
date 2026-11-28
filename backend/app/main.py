@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.config import Settings, get_settings
 from app.db import Database
+from app.entries.routes import register_entry_routes
 from app.errors import install_error_handlers
 from app.guard import RequestGuard
 from app.targets.routes import register_target_routes
@@ -27,6 +28,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok"}
 
     register_target_routes(app, settings, database)
+    register_entry_routes(app, database)
 
     # Added last, so it is outermost and runs before anything else.
     app.add_middleware(RequestGuard, settings=settings)

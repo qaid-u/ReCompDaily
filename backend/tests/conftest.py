@@ -38,5 +38,5 @@ def settings(alembic_config: Config) -> Settings:
 def database(settings: Settings) -> Database:
     database = Database(settings)
     with database.session() as db, db.begin():
-        db.execute(text("TRUNCATE auth_session, owner, target_set, day_setting"))
+        db.execute(text("TRUNCATE auth_session, owner, target_set, day_setting, meal, meal_item"))
     return database

@@ -1,5 +1,5 @@
 # ReComp data model (APPROVED 2026-11-25)
-PostgreSQL; no migrations yet. Columns are **NOT NULL unless marked `?`**. `id` = `uuid` PK, default `gen_random_uuid()`, also the public ID; date-keyed tables use the date. One owner, so records have no `owner_id`.
+PostgreSQL; Alembic migrations are the schema's source. Columns are **NOT NULL unless marked `?`**. `id` = `uuid` PK, default `gen_random_uuid()`, also the public ID; date-keyed tables use the date. One owner, so records have no `owner_id`.
 
 **Types:** `M` = four columns `kcal, protein_g, carbs_g, fat_g`, `numeric(8,2)`, each `CHECK BETWEEN 0 AND 999999.99`. `ts` = `timestamptz`.
 
@@ -25,6 +25,8 @@ PostgreSQL; no migrations yet. Columns are **NOT NULL unless marked `?`**. `id` 
 **App rules:** an active meal or saved food has ≥1 active item; no future meal or weight date; removing a meal sets only its `deleted_at`; past `target_set` rows never change (same-day edits replace today's). Targets for a date = latest row on or before it.
 
 ## Gotchas
+- **Repeated saves:** the browser makes `meal.id` (UUIDv4) before saving (owner, 2026-11-27). The same ID with the same items returns the stored entry; with other content, or for a removed entry, it is refused.
+- **Not set up yet:** the app database role without DELETE (see Foreign keys). No migration creates it; it is needed before real data.
 - **Day boundary:** the server derives `local_date` from `logged_at` at midnight `Asia/Kuala_Lumpur`, also for backdated meals. `CHECK (local_date = (logged_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date)` (test in migration). Travel doesn't change the zone. Weight and day settings are plain dates.
 - **Precision:** use SQL `numeric` and Python `Decimal`, never float; round half-up to 2 places per item. The server sums saved values; display rounding comes last. Send decimals as JSON strings; draft sums in the browser use integer hundredths. The upper checks also reject `NaN`.
 - **Scaling:** scale from the values loaded when editing began, not each keystroke. Repeated saves can still accumulate rounding.

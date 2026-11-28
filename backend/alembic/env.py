@@ -1,4 +1,5 @@
-import app.legacy_tables  # noqa: F401  (registers the tables on Base.metadata)
+import app.entries.models  # noqa: F401  (registers the tables on Base.metadata)
+import app.legacy_tables  # noqa: F401
 import app.targets.models  # noqa: F401
 from alembic import context
 from app.config import get_settings
