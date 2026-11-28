@@ -6,9 +6,9 @@ PostgreSQL; no migrations yet. Columns are **NOT NULL unless marked `?`**. `id` 
 ## Tables
 | Table (why) | Columns and constraints |
 |---|---|
-| `owner` (FR-001) | `id`; `only_one boolean` unique, check true; `google_sub text unique` (Google sign-in) |
+| `owner` (FR-001) | `id`; `only_one boolean` unique, check true; `last_totp_step bigint?` (no code works twice); `failed_count int` ≥0, default 0, and `failed_window_started_at ts?` (limit on wrong codes) |
 | `auth_session` (§7) | `id`; `owner_id`; `token_hash bytea unique`; `created_at ts`; `expires_at ts` > created; `revoked_at ts?`. Cookie holds a random token; DB holds its hash |
-| `target_set` (FR-002–003) | `effective_from date` PK; `formula_version text`; `weight_kg, height_cm numeric(5,2)` >0; `other_inputs jsonb` object; calculated `gym_M`, `rest_M`; nullable `gym_override_M?`, `rest_override_M?`. Effective value = override, else calculated |
+| `target_set` (FR-002–003) | `effective_from date` PK; `formula_version text`; `weight_kg, height_cm numeric(5,2)` >0; `other_inputs jsonb` object; calculated `gym_M?`, `rest_M?`; nullable `gym_override_M?`, `rest_override_M?`. Effective value = override, else calculated. Calculated values are all set, or all empty (no target could be calculated) with every override set (owner, 2026-11-26; migration `0005`) |
 | `day_setting` (FR-004) | `local_date` PK; `day_type text` in (`gym`,`rest`). No row = rest |
 | `meal` (FR-005–006, 017) | `id`; `logged_at ts` (when it counts); `local_date date`; `created_at ts`; `deleted_at ts?` |
 | `meal_item` (FR-005, 011) | `id`; `meal_id`; `position smallint` ≥0; `name varchar(100)` non-blank; `quantity numeric(8,2)` >0 and ≤999999.99; `unit varchar(20)` non-blank; `M`; `source text` in (`manual`,`ai`,`saved`); `deleted_at ts?` |
@@ -39,18 +39,18 @@ PostgreSQL; no migrations yet. Columns are **NOT NULL unless marked `?`**. `id` 
 | unique `saved_food(name_key)` | exact saved-name match; name-ordered list |
 | `saved_food_item(saved_food_id, position)` | load a picked saved food |
 | unique `auth_session(token_hash)` | authenticate a request |
-| unique `owner(google_sub)` / `owner(only_one)` | sign-in lookup; single-owner constraint |
+| unique `owner(only_one)` | single-owner constraint |
 
 Date-key PKs serve "weight series" (read from 6 days before the first point), "targets on date" and "day type on date". Export reads everything. The small AI log needs no extra index.
 
 ## Sensitive data and retention
-- **Health-adjacent:** targets and inputs, day types, food, weights. **Secrets:** Google ID, session hash. No email or name field.
+- **Health-adjacent:** targets and inputs, day types, food, weights. **Secrets:** session hash (the sign-in key is a server setting, not in the database). No email or name field.
 - **Protection:** owner-only API, TLS, parameterised queries, no values in logs, least-privilege database role, MFA on provider accounts, encrypted dumps. Verify provider encryption at rest; no column-level encryption proposed. Export omits owner, session and AI tables.
 - **Retention:** targets, days, food (including removed) and weights: no expiry. Expired or revoked sessions may be purged. AI counter and log: keep for now. Dumps contain everything; keep the last 8.
 - **Original photos: not stored**, in database, files or logs; AI provider retention is separate.
 
 ## Seed and migrations
-Alembic: one reviewed initial migration, later one per change, run as a release step, never at app start. Test on an empty database and a copy with data; dump first. Fix forward in production; add before removing columns. No personal seed data: an operator command creates the owner from environment secrets. Development and CI use fake data. Targets await an approved formula.
+Alembic: one reviewed initial migration, later one per change, run as a release step, never at app start. Test on an empty database and a copy with data; dump first. Fix forward in production; add before removing columns. No personal seed data: an operator command creates the owner. Development and CI use fake data. Target rules are in [TARGETS.md](TARGETS.md).
 
 ## ERD
 ```mermaid
@@ -70,11 +70,11 @@ Single owner; fixed zone; last write wins across phones; edits overwrite earlier
 
 ## Decisions (2026-11-25)
 - Edits replace old values; removed records stay stored.
-- Google sign-in, one allowed account.
+- Google sign-in, one allowed account. **Replaced 2026-11-26** by Google Authenticator codes (migration `0004`). **Sign-in was removed the same day and deferred:** `owner` and `auth_session` stay in the schema, unused.
 - Required target inputs: weight, height, age, sex, daily activity, training frequency, duration and intensity, fat-loss rate. Body fat is optional. They stay in `jsonb` (except weight and height) until the rules are approved.
 - Dates before the first target show no target.
 - Removing a meal's last item is blocked; offer to remove the meal.
 - Duplicate saved names (same `name_key`) are rejected. No saved-food removal.
 - Units are free text with no conversion. AI usage records are kept.
 
-**Still open:** target formula (Mifflin-St Jeor is only a candidate), activity, training, fat-loss and macro rules, and worked examples.
+**Target rules:** approved 2026-11-26 in [TARGETS.md](TARGETS.md) (`formula_version` `1`).

@@ -1,5 +1,4 @@
 import os
-import uuid
 from pathlib import Path
 
 import pytest
@@ -8,10 +7,9 @@ from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
 from alembic import command
-from app.auth.models import Owner
 from app.config import Settings
 from app.db import Database
-from tests.helpers import OWNER_SUB, make_settings
+from tests.helpers import make_settings
 
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 
@@ -40,14 +38,5 @@ def settings(alembic_config: Config) -> Settings:
 def database(settings: Settings) -> Database:
     database = Database(settings)
     with database.session() as db, db.begin():
-        db.execute(text("TRUNCATE auth_session, owner"))
+        db.execute(text("TRUNCATE auth_session, owner, target_set, day_setting"))
     return database
-
-
-@pytest.fixture
-def owner_id(database: Database) -> uuid.UUID:
-    with database.session() as db, db.begin():
-        owner = Owner(google_sub=OWNER_SUB)
-        db.add(owner)
-        db.flush()
-        return owner.id

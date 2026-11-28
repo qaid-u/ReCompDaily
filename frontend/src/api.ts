@@ -1,0 +1,74 @@
+// The backend's target and day routes. Decimals travel as strings: never turn them
+// into numbers here, and leave every calculation to the backend.
+
+export const DAY_TYPES = ['rest', 'gym'] as const
+export type DayType = (typeof DAY_TYPES)[number]
+export const VALUES = ['kcal', 'protein_g', 'carbs_g', 'fat_g'] as const
+export type Value = (typeof VALUES)[number]
+
+export type Amounts = Record<Value, string | null>
+export type ByDayType = Record<DayType, Amounts>
+
+export type Target = {
+  effective_from: string
+  inputs: Record<string, string | number | null>
+  calculated: ByDayType | null
+  overrides: ByDayType
+  effective: ByDayType
+  weekly_average_kcal: string
+  floor_applied: boolean
+}
+export type CurrentTargets = { today: string; target: Target | null }
+export type Day = { date: string; day_type: DayType; target: Amounts | null }
+export type FieldProblem = { field: string; message: string }
+
+export class ApiError extends Error {
+  code: string
+  errors: FieldProblem[]
+
+  constructor(code: string, errors: FieldProblem[] = []) {
+    super(code)
+    this.code = code
+    this.errors = errors
+  }
+}
+
+async function request<T>(path: string, body?: unknown): Promise<T> {
+  let response: Response
+  let data: unknown
+  try {
+    response = await fetch(`/api/v1${path}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(20_000),
+      ...(body !== undefined && {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    })
+    data = await response.json()
+  } catch {
+    throw new ApiError('unreachable')
+  }
+  if (!response.ok) {
+    const problem = data as { code?: string; errors?: FieldProblem[] }
+    throw new ApiError(problem.code ?? 'unknown', problem.errors)
+  }
+  return data as T
+}
+
+export const getTargets = () => request<CurrentTargets>('/targets')
+
+export const saveTargets = (save: {
+  inputs: Record<string, string>
+  overrides: Record<DayType, Partial<Record<Value, string>>>
+}) => request<Target>('/targets', save)
+
+export const getDay = (date: string) => request<Day>(`/days/${date}`)
+
+export const saveDayType = (date: string, dayType: DayType) =>
+  request<Day>(`/days/${date}/day-type`, { day_type: dayType })
+
+/** "1910.00" becomes "1910" and "70.50" becomes "70.5", without using numbers. */
+export const trimDecimal = (value: string) =>
+  value.includes('.') ? value.replace(/\.?0+$/, '') : value

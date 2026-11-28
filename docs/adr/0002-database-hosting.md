@@ -9,7 +9,7 @@ RM0 preferred; HTTPS needed; food records must not be lost; both phones share da
 Vercel Hobby for the PWA and API; Supabase Free Postgres in Singapore, with the function in a nearby region. Take weekly encrypted dumps to the owner's computer and test restores. Previews never use production data.
 
 Supabase is used **only as Postgres**:
-- Sign-in stays as built in T-02; Supabase Auth, Storage and client libraries are not used. Only the backend connects.
+- Supabase Auth, Storage and client libraries are not used. Only the backend connects. (App sign-in was removed and deferred on 2026-11-26.)
 - Alembic stays the only way to change the schema, not the Supabase dashboard or its migration tools.
 - **Turn the Data API off.** Supabase can serve tables in the `public` schema over HTTP, and projects that grant access by default expose a new table without row level security. This app does not need that API.
 - The app connects through the transaction pooler (port 6543), with prepared statements off. Migrations and dumps use the session pooler (port 5432). Both poolers are IPv4; the free direct connection is IPv6, which Vercel does not support.

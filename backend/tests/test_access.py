@@ -1,44 +1,175 @@
-"""Deny by default (AC-003, TH-02). The route inventory guards future routes."""
+"""There is no sign-in. These guard what remains: the route list and the request rules."""
+
+import asyncio
 
 import pytest
+from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
+from starlette.types import Message
 
-from app.main import app
+from app.main import app, create_app
+from tests.helpers import ORIGIN, make_settings
 
 HEALTH = "/api/v1/health"
+PROBE = "/api/v1/_probe"
+
+
+def probe_app(**overrides: object) -> tuple[FastAPI, list[str]]:
+    """The real app plus a route added later, which the rules must cover without extra work."""
+    probed, calls = create_app(make_settings(**overrides)), []
+
+    @probed.get(PROBE)
+    @probed.post(PROBE)
+    def probe() -> dict[str, bool]:
+        calls.append("called")
+        return {"reached": True}
+
+    return probed, calls
 
 
 def test_route_inventory_is_known() -> None:
-    # Any new route, router or mount fails here. When it does, add an anonymous-denial
-    # test for it before changing this list. Included routers and mounts are not
-    # APIRoute, so they appear by type name and cannot slip through.
+    # Every route is open to anyone who can reach the app. A new route, router or mount
+    # fails here, so that adding one is deliberate.
     found = [
         (r.path, sorted(r.methods or [])) if isinstance(r, APIRoute) else (type(r).__name__, [])
         for r in app.routes
     ]
-    # Anonymous denial for each is in test_auth_gate.py.
     assert found == [
         (HEALTH, ["GET"]),
-        ("/api/v1/auth/login", ["GET"]),
-        ("/api/v1/auth/callback", ["GET"]),
-        ("/api/v1/auth/session", ["GET"]),
-        ("/api/v1/auth/logout", ["POST"]),
+        ("/api/v1/targets", ["GET"]),
+        ("/api/v1/targets", ["PUT"]),
+        ("/api/v1/days/{day}", ["GET"]),
+        ("/api/v1/days/{day}/day-type", ["PUT"]),
     ]
 
 
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json", "/api/v1/openapi.json"])
 def test_api_docs_are_not_exposed(path: str) -> None:
     assert (app.docs_url, app.redoc_url, app.openapi_url) == (None, None, None)
-    assert TestClient(app).get(path).status_code == 401  # unknown paths are denied too
+    assert TestClient(app).get(path).status_code == 404
+
+
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_api_responses_are_no_store(method: str) -> None:
+    probed, _ = probe_app()
+    response = TestClient(probed).request(method, PROBE, headers={"Origin": ORIGIN})
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
 
 
 @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
-def test_public_health_accepts_no_writes(method: str) -> None:
-    # A write without the app's Origin is refused before routing.
+def test_a_write_without_an_origin_is_refused_before_routing(method: str) -> None:
     assert TestClient(app).request(method, HEALTH).status_code == 403
 
 
-def test_api_responses_are_no_store() -> None:
-    response = TestClient(app).get(HEALTH)
-    assert response.headers.get("cache-control") == "no-store"
+@pytest.mark.parametrize(
+    "origins",
+    [
+        [],
+        ["null"],
+        ["https://evil.example"],
+        [f"{ORIGIN}/"],
+        [f"{ORIGIN}.evil.example"],
+        ["https://localhost:5173"],
+        [ORIGIN, "https://evil.example"],
+    ],
+)
+def test_writes_need_the_exact_origin(origins: list[str]) -> None:
+    probed, calls = probe_app()
+
+    response = TestClient(probed).post(PROBE, headers=[("Origin", origin) for origin in origins])
+
+    assert response.status_code == 403
+    assert response.headers["content-type"] == "application/problem+json"
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json()["code"] == "origin_not_allowed"
+    assert set(response.json()) == {"status", "title", "code", "errors", "request_id"}
+    assert calls == []
+
+
+def test_without_app_origin_every_write_is_refused() -> None:
+    probed, calls = probe_app(app_origin=None)
+    assert TestClient(probed).post(PROBE, headers={"Origin": ORIGIN}).status_code == 403
+    assert calls == []
+
+
+def test_refused_requests_never_read_the_body() -> None:
+    probed, calls = probe_app()
+    sent: list[Message] = []
+
+    async def receive() -> Message:
+        raise AssertionError("the body was read")
+
+    async def send(message: Message) -> None:
+        sent.append(message)
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "method": "POST",
+        "scheme": "http",
+        "path": PROBE,
+        "query_string": b"",
+        "headers": [(b"origin", b"https://evil.example"), (b"content-length", b"1000000")],
+    }
+    asyncio.run(probed(scope, receive, send))
+
+    assert sent[0]["status"] == 403
+    assert calls == []
+
+
+def test_websockets_are_refused() -> None:
+    sent: list[Message] = []
+
+    async def receive() -> Message:
+        return {"type": "websocket.connect"}
+
+    async def send(message: Message) -> None:
+        sent.append(message)
+
+    scope = {"type": "websocket", "path": PROBE, "headers": []}
+    asyncio.run(create_app(make_settings())(scope, receive, send))
+    assert sent == [{"type": "websocket.close", "code": 1008}]
+
+
+def test_errors_never_leak_details_or_echo_input() -> None:
+    probed = create_app(make_settings())
+
+    @probed.get("/api/v1/_boom")
+    def boom() -> None:
+        raise ValueError("canary-internal-detail")
+
+    @probed.get("/api/v1/_number")
+    def number(n: int) -> int:
+        return n
+
+    client = TestClient(probed, raise_server_exceptions=False)
+    crashed = client.get("/api/v1/_boom")
+    invalid = client.get("/api/v1/_number?n=canary-input")
+
+    assert (crashed.status_code, crashed.json()["code"]) == (500, "internal_error")
+    assert crashed.headers["cache-control"] == "no-store"
+    assert (invalid.status_code, invalid.json()["errors"][0]["field"]) == (422, "query.n")
+    assert "canary" not in crashed.text + invalid.text
+
+
+@pytest.mark.parametrize(
+    ("env", "origin"),
+    [
+        ("production", "http://localhost:5173"),
+        ("development", "http://example.com"),
+        ("development", "ftp://localhost"),
+        ("development", "https://example.com/app"),
+        ("development", "https://user@example.com"),
+        ("development", "example.com"),
+    ],
+)
+def test_unsafe_origins_stop_startup_without_printing_secrets(env: str, origin: str) -> None:
+    with pytest.raises(ValueError) as error:
+        make_settings(app_env=env, app_origin=origin, ai_provider_key="canary-key")
+    assert "canary" not in str(error.value)
+
+
+def test_origin_is_normalised() -> None:
+    assert make_settings(app_origin="https://Example.COM/").app_origin == "https://example.com"
