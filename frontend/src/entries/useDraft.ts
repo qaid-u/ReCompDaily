@@ -61,6 +61,9 @@ export function useItems(start: () => DraftItem[]) {
   const [items, setItems] = useState(start)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
+  // A save was tried and not confirmed. Unlike `failure`, this lasts until a save
+  // succeeds or the list is reset, so that what was typed is not dropped unnoticed.
+  const [unsaved, setUnsaved] = useState(false)
 
   // The list cannot change during a save: success replaces it or leaves it.
   function change(index: number, field: ItemField, value: string) {
@@ -88,8 +91,10 @@ export function useItems(start: () => DraftItem[]) {
     setFailure(null)
     try {
       await send()
+      setUnsaved(false)
     } catch (error) {
       // A failed save is never retried by itself.
+      setUnsaved(true)
       setFailure(toFailure(error, () => explain(error)))
     } finally {
       setSaving(false)
@@ -100,9 +105,15 @@ export function useItems(start: () => DraftItem[]) {
     items,
     saving,
     failure,
+    unsaved,
     change,
     save,
-    clear: () => setItems([emptyItem()]),
+    /** Back to one empty item, with nothing left unsaved. */
+    reset: () => {
+      setItems([emptyItem()])
+      setFailure(null)
+      setUnsaved(false)
+    },
     addItem: () => {
       if (items.length < MAX_ITEMS) moveItems([...items, emptyItem()])
     },
@@ -122,7 +133,7 @@ export function useDraft(onSaved: () => void) {
       async () => {
         await createMeal({ id, items: list.items.map(filled) })
         setId(crypto.randomUUID())
-        list.clear()
+        list.reset()
         onSaved()
       },
       (error) => {
@@ -135,9 +146,15 @@ export function useDraft(onSaved: () => void) {
       },
     )
 
-  return { ...list, save }
+  function discard() {
+    if (list.saving) return
+    setId(crypto.randomUUID()) // what is typed next is another entry
+    list.reset()
+  }
+
+  return { ...list, save, discard }
 }
 
-export type Draft = Omit<ReturnType<typeof useItems>, 'save' | 'clear'> & {
+export type Draft = Omit<ReturnType<typeof useItems>, 'save' | 'reset'> & {
   save: () => Promise<void>
 }

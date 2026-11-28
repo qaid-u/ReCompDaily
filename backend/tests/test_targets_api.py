@@ -149,6 +149,13 @@ def test_future_days_are_refused(client: TestClient, database: Database) -> None
         ({"inputs": {k: v for k, v in A.items() if k != "sex"}}, "body.inputs.sex"),
         ({"inputs": A, "overrides": {"gym": {"kcal": "-1"}}}, "body.overrides.gym.kcal"),
         ({"inputs": A, "overrides": {"gym": {"fat_g": "NaN"}}}, "body.overrides.gym.fat_g"),
+        ({"inputs": A, "overrides": {"rest": {"kcal": "2e3"}}}, "body.overrides.rest.kcal"),
+        ({"inputs": A, "overrides": {"rest": {"kcal": 2000}}}, "body.overrides.rest.kcal"),
+        ({"inputs": A, "overrides": {"rest": {"fat_g": "60.000"}}}, "body.overrides.rest.fat_g"),
+        (
+            {"inputs": A, "overrides": {"gym": {"kcal": "0E-999999999"}}},
+            "body.overrides.gym.kcal",
+        ),
         ({"inputs": A, "effective_from": "2020-01-01"}, "body.effective_from"),
     ],
 )

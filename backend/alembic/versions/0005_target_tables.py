@@ -64,6 +64,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Waits for saves in progress and holds off new ones, so that the check below sees
+    # every row.
+    op.execute("LOCK TABLE target_set, day_setting IN ACCESS EXCLUSIVE MODE")
     for table in ("target_set", "day_setting"):
         op.execute(
             f"""

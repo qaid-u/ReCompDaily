@@ -160,6 +160,67 @@ def test_a_bad_item_names_its_field_and_stores_nothing(
     assert counts(database) == (0, 0)
 
 
+@pytest.mark.parametrize("field", ["quantity", "kcal", "fat_g"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        # Forms the browser cannot read, so it would not scale the values with them.
+        "300.000",
+        "+300",
+        "3e2",
+        "3_00",
+        "١٥",  # Arabic-Indic digits
+        "１５",  # full-width digits
+        "1,5",
+        "-0",
+        "300\x1c",  # Python's strip() would drop this; the browser's trim() does not
+        "",
+        ".",
+        "0E-999999999",
+        "0E+999999999",
+        # Numbers that are not sent as text go through binary floating point.
+        150,
+        1.5,
+        1.0000000000000001,
+        999999.9900000000001,
+        True,
+    ],
+)
+def test_a_number_that_is_not_plain_text_is_refused(
+    client: TestClient, database: Database, field: str, value: object
+) -> None:
+    response = client.post("/api/v1/meals", json=meal(RICE | {field: value}))
+
+    assert response.status_code == 422
+    assert [error["field"] for error in response.json()["errors"]] == [f"body.items.0.{field}"]
+    assert "plain number" in response.json()["errors"][0]["message"]
+    assert counts(database) == (0, 0)
+
+
+@pytest.mark.parametrize(
+    ("sent", "stored"),
+    [("150", "150.00"), ("5.", "5.00"), (".5", "0.50"), (" 007.10 ", "7.10")],
+)
+def test_plain_text_numbers_are_stored_exactly(client: TestClient, sent: str, stored: str) -> None:
+    item = RICE | {"quantity": sent, "kcal": sent}
+
+    saved = client.post("/api/v1/meals", json=meal(item)).json()["items"][0]
+
+    assert (saved["quantity"], saved["kcal"]) == (stored, stored)
+
+
+def test_an_edit_follows_the_same_number_rule(client: TestClient, database: Database) -> None:
+    entry = client.post("/api/v1/meals", json=meal(RICE)).json()
+    rows = stored_items(database)
+    item = entry["items"][0] | {"quantity": "300.000"}
+
+    response = client.put(url(entry), json={"items": [item]})
+
+    assert response.status_code == 422
+    assert [error["field"] for error in response.json()["errors"]] == ["body.items.0.quantity"]
+    assert stored_items(database) == rows
+
+
 def test_a_missing_value_is_rejected(client: TestClient, database: Database) -> None:
     item = {key: value for key, value in RICE.items() if key != "fat_g"}
 

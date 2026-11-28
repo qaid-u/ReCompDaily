@@ -336,7 +336,7 @@ This PRD has no §9; the approved data model is in [DATA-MODEL.md](DATA-MODEL.md
 ### Screens
 Phone-first, one column. Bottom navigation: Today, Saved, History, Weight, Settings; Add is Today's main action. Signed out shows only the code sign-in form (US-001).
 
-**Shared states:** loading = static skeleton, never zeros or stale "current" data (AC-015); load error = message + Retry; save error = keep input, "Not saved"; validation = field text + icon, focus first error; offline = banner, keep form in memory, disable save/AI, no queue (US-010); expired or refused session = hide private data, show sign-in. A failed save is never retried automatically.
+**Shared states:** loading = static skeleton, never zeros or stale "current" data (AC-015); load error = message + Retry; save error = keep input, "Not saved"; validation = field text + icon, focus first error; offline = banner, keep form in memory, disable save/AI, no queue (US-010); expired or refused session = hide private data, show sign-in. A failed save is never retried automatically. A meal save or removal that is running or unconfirmed keeps its form: other screens show a notice with a link back once it fails, until a retry succeeds or the owner discards it (owner, 2026-11-28). Edits never sent are discarded on leaving the edit screen; the new-meal draft is kept; a reload loses everything unsaved.
 
 | Screen; stories | Purpose; layout priority | Empty and specific states |
 |---|---|---|

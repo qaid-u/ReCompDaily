@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.amounts import Amount
 from app.targets.calculation import (
     FORMULA_VERSION,
     NoCalculatedTarget,
@@ -33,10 +34,10 @@ class Amounts(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    kcal: Decimal | None = Field(default=None, ge=0, le=Decimal("999999.99"), decimal_places=2)
-    protein_g: Decimal | None = Field(default=None, ge=0, le=Decimal("999999.99"), decimal_places=2)
-    carbs_g: Decimal | None = Field(default=None, ge=0, le=Decimal("999999.99"), decimal_places=2)
-    fat_g: Decimal | None = Field(default=None, ge=0, le=Decimal("999999.99"), decimal_places=2)
+    kcal: Amount | None = None
+    protein_g: Amount | None = None
+    carbs_g: Amount | None = None
+    fat_g: Amount | None = None
 
 
 class ByDayType(BaseModel):

@@ -50,6 +50,8 @@ API: `GET`, `PUT` and `DELETE /api/v1/meals/{id}`. `PUT` sends the whole item li
 
 API: `GET /api/v1/export`.
 
+**Review of T-04 to T-06 (2026-11-28):** two model reviewers that had not seen the build, one for the backend and one for the screens; no person has reviewed the code. Fixed, with tests: values saved unscaled for number forms the browser could not read; a late save replacing newer typing; a save failing unreported after leaving its screen; `0005` and `0006` downgrades able to drop a record saved while they ran; a server error for some hand-made numbers; lost keyboard focus; one test that could not fail; one misleading comment. Left open: whether a screen reader announces the success messages on Today; whether the web server logs database details when a request crashes (check before real data). The fixes themselves have not been reviewed. T-04 to T-06 stay unticked.
+
 ## Before real data
 **B-01: database backups** (owner, 2026-11-28; split from T-06; PRD §7 and TH-07). Encrypted `pg_dump` to the owner's computer, weekly and before migrations; keep the last 8; store the recovery key apart; restore into an empty database and match counts and totals, removed entries too, before real use and then quarterly. Propose the encryption tool first. The owner enters the database password; it never goes into chat or the repository. **Must pass before real data.**
 

@@ -47,7 +47,8 @@ def build(db: Session, now: datetime) -> dict[str, Any]:
         "version": VERSION,
         "exported_at": _plain(now),
         "time_zone": entries.ZONE.key,
-        # The reader can check that nothing is missing.
+        # Lets a reader see that the file is whole. They are counted from the lists
+        # below, so they cannot show that a query left rows out; the tests check that.
         "counts": {
             "meals": len(meals),
             "meal_items": sum(len(meal["items"]) for meal in meals),

@@ -30,6 +30,8 @@ PostgreSQL; Alembic migrations are the schema's source. Columns are **NOT NULL u
 - **Not set up yet:** the app database role without DELETE (see Foreign keys). No migration creates it; it is needed before real data.
 - **Day boundary:** the server derives `local_date` from `logged_at` at midnight `Asia/Kuala_Lumpur`, also for backdated meals. `CHECK (local_date = (logged_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date)` (test in migration). Travel doesn't change the zone. Weight and day settings are plain dates.
 - **Precision:** use SQL `numeric` and Python `Decimal`, never float; round half-up to 2 places per item. The server sums saved values; display rounding comes last. Send decimals as JSON strings; draft sums in the browser use integer hundredths. The upper checks also reject `NaN`.
+- **Numbers sent in (owner, 2026-11-28):** quantities, calorie and macro values and target overrides are accepted only as text made of the digits 0–9 with at most 2 decimal places (`150`, `0.5`), as the browser reads them. JSON numbers and forms such as `300.000`, `+300` or `3e2` get a field error. Target inputs (weight, height and the rest) are not covered.
+- **Downgrades:** `0005` and `0006` lock their tables before checking for rows, so that a save in progress cannot be dropped with them.
 - **Scaling:** scale from the values loaded when editing began, not each keystroke. Repeated saves can still accumulate rounding.
 - **Totals are derived**, never stored: `SUM` over active items in active meals. This avoids stale totals.
 - **Cap:** only when cap > 0, one upsert increments the counter if `attempts < cap` and returns a row. In the same transaction insert the `reserved` log; commit before calling AI. No row means no call. Stuck reservations still count.

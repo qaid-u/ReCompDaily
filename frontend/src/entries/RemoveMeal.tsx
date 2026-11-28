@@ -1,9 +1,12 @@
 // Removing asks first: the app has no way to bring a meal back.
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { ErrorText } from '../ui'
 
-/** `last-item`: the owner tried to remove the only item left. */
-export type Ask = 'button' | 'last-item'
+/**
+ * `last-item`: the owner tried to remove the only item left. Each press makes a new
+ * object, so that asking again returns focus to the question.
+ */
+export type Ask = { why: 'button' | 'last-item' }
 
 export default function RemoveMeal({
   ask,
@@ -27,6 +30,8 @@ export default function RemoveMeal({
   const question = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   const asked = useRef(false)
+  // More than one meal's form can be on the page, all but one hidden.
+  const heading = useId()
 
   // Focus follows the question as it opens, and returns when it closes.
   useEffect(() => {
@@ -52,14 +57,14 @@ export default function RemoveMeal({
     <div
       ref={question}
       role="group"
-      aria-labelledby="remove-meal"
+      aria-labelledby={heading}
       tabIndex={-1}
       className="mt-8 space-y-3 rounded border-2 border-(--rc-danger) p-3"
     >
-      {ask === 'last-item' && oneItem && (
+      {ask.why === 'last-item' && oneItem && (
         <p>A meal needs at least one item. You can remove the whole meal.</p>
       )}
-      <p id="remove-meal" className="font-semibold">
+      <p id={heading} className="font-semibold">
         Remove this meal?
       </p>
       <p>

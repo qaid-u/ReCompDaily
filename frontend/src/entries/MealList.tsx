@@ -1,13 +1,6 @@
 // Every total shown here was worked out by the backend.
 import { trimDecimal, type DayMeals } from '../api'
-import { summary } from './summary'
-
-// Entries belong to days in Malaysia, whatever zone the phone is in.
-const time = new Intl.DateTimeFormat('en-MY', {
-  timeZone: 'Asia/Kuala_Lumpur',
-  hour: 'numeric',
-  minute: '2-digit',
-})
+import { mealTime, summary } from './summary'
 
 export default function MealList({ day }: { day: DayMeals }) {
   if (day.meals.length === 0) return <p className="mt-2">No meals yet.</p>
@@ -16,7 +9,7 @@ export default function MealList({ day }: { day: DayMeals }) {
       <p className="mt-2 font-semibold">Eaten: {summary(day.totals)}</p>
       <ul className="mt-2 space-y-3">
         {day.meals.map((meal) => {
-          const at = time.format(new Date(meal.logged_at))
+          const at = mealTime(meal.logged_at)
           return (
             <li
               key={meal.id}
