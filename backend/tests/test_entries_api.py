@@ -1,7 +1,8 @@
-"""Manual entries: AC-009, AC-012 and NFR-007. AC-013 (no session) is deferred."""
+"""Manual entries: AC-009 to AC-012, NFR-006 and NFR-007. AC-013 (no session) is deferred."""
 
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -332,3 +333,258 @@ def test_downgrading_0006_never_deletes_entries(
 
     command.check(alembic_config)  # the failed downgrade changed nothing
     assert counts(database) == (1, 1)
+
+
+def stored_items(database: Database) -> list[tuple[Any, ...]]:
+    """Every item row, removed ones too."""
+    with database.session() as db:
+        rows = db.scalars(select(MealItem).order_by(MealItem.id)).all()
+        return [
+            (str(row.id), row.name, str(row.quantity), str(row.kcal), row.position, row.deleted_at)
+            for row in rows
+        ]
+
+
+def added(item: dict[str, Any]) -> dict[str, Any]:
+    return item | {"id": str(uuid.uuid4())}
+
+
+@pytest.fixture
+def saved(client: TestClient) -> Any:
+    """A stored entry of rice and an egg, as the API returns it."""
+    return client.post("/api/v1/meals", json=meal(RICE, EGG)).json()
+
+
+def url(entry: Any) -> str:
+    return f"/api/v1/meals/{entry['id']}"
+
+
+def test_one_entry_can_be_read(client: TestClient, saved: Any) -> None:
+    response = client.get(url(saved))
+
+    assert (response.status_code, response.json()) == (200, saved)
+    assert len({item["id"] for item in saved["items"]}) == 2
+
+
+def test_an_edit_changes_adds_and_removes_items_and_recalculates(
+    client: TestClient, database: Database
+) -> None:
+    earlier = datetime.now(UTC) - timedelta(days=3)
+    entry = save_at(database, earlier, RICE, EGG).model_dump(mode="json")
+    rice, egg = entry["items"]
+    water = added(RICE | {"name": "Water"} | dict.fromkeys(service.VALUES, "0"))
+
+    response = client.put(
+        url(entry), json={"items": [egg | {"quantity": "2", "kcal": "140.40"}, water]}
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [(item["id"], item["name"]) for item in body["items"]] == [
+        (egg["id"], "Egg"),
+        (water["id"], "Water"),
+    ]
+    assert (body["totals"]["kcal"], body["totals"]["protein_g"]) == ("140.40", "6.20")
+    # The entry stays on its day, at its time.
+    assert body["local_date"] == entry["local_date"]
+    assert datetime.fromisoformat(body["logged_at"]) == datetime.fromisoformat(entry["logged_at"])
+    day = day_meals(client, date.fromisoformat(entry["local_date"]))
+    assert (day["meals"], day["totals"]) == ([body], body["totals"])
+    # The removed item is hidden, and kept with its values.
+    rows = {row[0]: row for row in stored_items(database)}
+    assert rows[rice["id"]][1:4] == ("Rice", "150.00", "195.10")
+    assert rows[rice["id"]][5] is not None
+    assert counts(database) == (1, 3)
+
+
+def test_the_same_edit_sent_again_changes_nothing(
+    client: TestClient, database: Database, saved: Any
+) -> None:
+    body = {"items": [saved["items"][1], added(RICE)]}
+    first = client.put(url(saved), json=body)
+    rows = stored_items(database)
+
+    again = client.put(url(saved), json=body)
+
+    assert (again.status_code, again.json()) == (200, first.json())
+    assert stored_items(database) == rows  # also the time the item was removed
+
+
+def test_the_last_edit_wins_and_can_bring_an_item_back(
+    client: TestClient, database: Database, saved: Any
+) -> None:
+    client.put(url(saved), json={"items": [saved["items"][1]]})
+
+    response = client.put(url(saved), json={"items": saved["items"]})
+
+    assert response.json() == saved
+    assert counts(database) == (1, 2)
+
+
+def test_a_create_sent_again_after_an_edit_is_refused(
+    client: TestClient, database: Database
+) -> None:
+    body = meal(RICE, EGG)
+    entry = client.post("/api/v1/meals", json=body).json()
+    client.put(url(entry), json={"items": [entry["items"][0]]})
+
+    response = client.post("/api/v1/meals", json=body)
+
+    assert response.status_code == 409
+    assert counts(database) == (1, 2)
+
+
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"name": "  "}, "name"),
+        ({"unit": ""}, "unit"),
+        ({"quantity": "0"}, "quantity"),
+        ({"quantity": "-2"}, "quantity"),
+        ({"kcal": "-0.01"}, "kcal"),
+        ({"fat_g": "NaN"}, "fat_g"),
+        ({"source": "ai"}, "source"),
+        ({"id": "not-an-id"}, "id"),
+    ],
+)
+def test_a_bad_edit_names_its_field_and_changes_nothing(
+    client: TestClient, database: Database, saved: Any, change: dict[str, Any], field: str
+) -> None:
+    rows = stored_items(database)
+    rice, egg = saved["items"]
+
+    response = client.put(url(saved), json={"items": [rice | {"name": "Changed"}, egg | change]})
+
+    assert response.status_code == 422
+    assert [error["field"] for error in response.json()["errors"]] == [f"body.items.1.{field}"]
+    assert stored_items(database) == rows
+
+
+@pytest.mark.parametrize(
+    ("make", "field"),
+    [
+        (lambda rice: {"items": []}, "body.items"),  # the last item cannot be removed
+        (lambda rice: {"items": [added(RICE) for _ in range(21)]}, "body.items"),
+        (lambda rice: {"items": [rice, rice]}, "body.items"),
+        (lambda rice: {"items": [RICE]}, "body.items.0.id"),
+        (lambda rice: {"items": [rice], "totals": {}}, "body.totals"),
+        (lambda rice: {"items": [rice], "logged_at": "2020-01-01"}, "body.logged_at"),
+    ],
+)
+def test_a_bad_item_list_changes_nothing(
+    client: TestClient, database: Database, saved: Any, make: Any, field: str
+) -> None:
+    rows = stored_items(database)
+
+    response = client.put(url(saved), json=make(saved["items"][0]))
+
+    assert response.status_code == 422
+    assert field in [error["field"] for error in response.json()["errors"]]
+    assert stored_items(database) == rows
+
+
+def test_an_item_of_another_entry_cannot_be_taken(
+    client: TestClient, database: Database, saved: Any
+) -> None:
+    other = client.post("/api/v1/meals", json=meal(RICE)).json()
+    rows = stored_items(database)
+
+    response = client.put(url(other), json={"items": [other["items"][0], saved["items"][0]]})
+
+    assert (response.status_code, response.json()["code"]) == (422, "item_id_taken")
+    assert stored_items(database) == rows
+
+
+def test_a_removed_entry_leaves_views_and_totals_but_stays_stored(
+    client: TestClient, database: Database, saved: Any
+) -> None:
+    other = client.post("/api/v1/meals", json=meal(EGG)).json()
+    rows = stored_items(database)
+
+    response = client.delete(url(saved))
+
+    assert (response.status_code, response.content) == (204, b"")
+    assert response.headers["cache-control"] == "no-store"
+    day = day_meals(client)
+    assert (day["meals"], day["totals"]) == ([other], other["totals"])
+    assert stored_items(database) == rows  # nothing deleted or changed
+    assert counts(database) == (2, 3)
+
+    for later in (client.get(url(saved)), client.put(url(saved), json={"items": [added(RICE)]})):
+        assert (later.status_code, later.json()["code"]) == (404, "meal_not_found")
+    assert stored_items(database) == rows
+
+
+def test_removing_again_keeps_the_first_removal(
+    client: TestClient, database: Database, saved: Any
+) -> None:
+    def removed_at() -> datetime | None:
+        with database.session() as db:
+            return db.scalars(select(Meal.deleted_at)).one()
+
+    client.delete(url(saved))
+    first = removed_at()
+
+    assert client.delete(url(saved)).status_code == 204
+    assert first is not None
+    assert removed_at() == first
+
+
+@pytest.mark.parametrize("method", ["GET", "PUT", "DELETE"])
+def test_an_unknown_entry_is_not_found(client: TestClient, database: Database, method: str) -> None:
+    body = {"items": [added(RICE)]} if method == "PUT" else None
+
+    unknown = client.request(method, f"/api/v1/meals/{uuid.uuid4()}", json=body)
+    malformed = client.request(method, "/api/v1/meals/not-an-id", json=body)
+
+    assert (unknown.status_code, unknown.json()["code"]) == (404, "meal_not_found")
+    assert malformed.status_code == 422
+    assert counts(database) == (0, 0)
+
+
+@pytest.mark.parametrize("method", ["PUT", "DELETE"])
+def test_another_site_cannot_change_an_entry(
+    client: TestClient, database: Database, saved: Any, method: str
+) -> None:
+    rows = stored_items(database)
+
+    response = client.request(
+        method,
+        url(saved),
+        json={"items": [added(RICE)]},
+        headers={"Origin": "https://evil.example"},
+    )
+
+    assert response.status_code == 403
+    assert stored_items(database) == rows
+    assert day_meals(client)["meals"] == [saved]
+
+
+def test_an_edit_waits_for_a_removal_and_then_finds_nothing(
+    client: TestClient, database: Database, saved: Any
+) -> None:
+    rows = stored_items(database)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with database.session() as db, db.begin():
+            service.remove_meal(db, uuid.UUID(saved["id"]), datetime.now(UTC))
+            db.flush()
+            editing = pool.submit(client.put, url(saved), json={"items": [added(RICE)]})
+            with pytest.raises(FutureTimeout):
+                editing.result(timeout=0.5)  # it waits for the removal to finish
+        response = editing.result(timeout=10)
+
+    assert response.status_code == 404
+    assert stored_items(database) == rows
+
+
+def test_edits_made_at_once_take_turns(client: TestClient, database: Database, saved: Any) -> None:
+    bodies = [{"items": [added(RICE), added(EGG)]} for _ in range(6)]
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        codes = list(pool.map(lambda body: client.put(url(saved), json=body).status_code, bodies))
+
+    assert codes == [200] * 6
+    shown = [item["id"] for item in client.get(url(saved)).json()["items"]]
+    assert shown in [[item["id"] for item in body["items"]] for body in bodies]
+    assert counts(database) == (1, 14)

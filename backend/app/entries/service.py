@@ -1,7 +1,8 @@
-"""Food entries (FR-005, FR-007). The app calls them meals.
+"""Food entries (FR-005 to FR-007). The app calls them meals.
 
 Totals are worked out here from the stored item values and are never stored or
-accepted from a client.
+accepted from a client. Nothing is deleted: removing an entry or an item only sets
+its deleted_at.
 """
 
 import unicodedata
@@ -19,6 +20,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    field_validator,
 )
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -75,6 +77,30 @@ class NewMeal(BaseModel):
     items: list[Item] = Field(min_length=1, max_length=MAX_ITEMS)
 
 
+class EditedItem(Item):
+    # A kept item's ID, or one the browser made for an added item.
+    id: UUID4
+
+
+class MealEdit(BaseModel):
+    """Every item the entry should have after the edit, in order."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[EditedItem] = Field(min_length=1, max_length=MAX_ITEMS)
+
+    @field_validator("items")
+    @classmethod
+    def _each_item_once(cls, items: list[EditedItem]) -> list[EditedItem]:
+        if len({item.id for item in items}) != len(items):
+            raise ValueError("an item is listed twice")
+        return items
+
+
+class ItemView(Item):
+    id: UUID
+
+
 class Totals(BaseModel):
     kcal: Decimal
     protein_g: Decimal
@@ -86,7 +112,7 @@ class MealView(BaseModel):
     id: UUID
     logged_at: datetime
     local_date: date
-    items: list[Item]
+    items: list[ItemView]
     totals: Totals
 
 
@@ -100,6 +126,18 @@ class IdReused(Exception):
     """The ID belongs to an entry with other content, or to a removed one."""
 
 
+class MealNotFound(Exception):
+    """There is no such entry, or it was removed."""
+
+
+class ItemIdTaken(Exception):
+    """An item ID belongs to another entry."""
+
+
+def _content(items: Sequence[Item]) -> list[tuple[object, ...]]:
+    return [tuple(getattr(item, field) for field in ITEM_FIELDS) for item in items]
+
+
 def _totals(parts: Sequence[Item] | Sequence[Totals]) -> Totals:
     return Totals(
         **{
@@ -110,7 +148,7 @@ def _totals(parts: Sequence[Item] | Sequence[Totals]) -> Totals:
 
 
 def _views(db: Session, meals: Sequence[Meal]) -> list[MealView]:
-    items: dict[UUID, list[Item]] = {meal.id: [] for meal in meals}
+    items: dict[UUID, list[ItemView]] = {meal.id: [] for meal in meals}
     rows = db.scalars(
         select(MealItem)
         .where(MealItem.meal_id.in_(items), MealItem.deleted_at.is_(None))
@@ -118,9 +156,8 @@ def _views(db: Session, meals: Sequence[Meal]) -> list[MealView]:
     )
     for row in rows:
         # Stored rows are not checked again: a later, stricter rule must not hide them.
-        items[row.meal_id].append(
-            Item.model_construct(**{field: getattr(row, field) for field in ITEM_FIELDS})
-        )
+        stored = {field: getattr(row, field) for field in ("id", *ITEM_FIELDS)}
+        items[row.meal_id].append(ItemView.model_construct(**stored))
     return [
         MealView(
             id=meal.id,
@@ -156,9 +193,59 @@ def create_meal(db: Session, new: NewMeal, now: datetime) -> tuple[MealView, boo
         db.expire_all()  # so that the reply shows what the database stored
     meal = db.scalars(select(Meal).where(Meal.id == new.id)).one()
     view = _views(db, [meal])[0]
-    if inserted is None and (meal.deleted_at is not None or view.items != new.items):
+    if inserted is None and (
+        meal.deleted_at is not None or _content(view.items) != _content(new.items)
+    ):
         raise IdReused
     return view, inserted is not None
+
+
+def _locked_meal(db: Session, meal_id: UUID) -> Meal:
+    """The entry, held until the transaction ends so that changes to it take turns."""
+    meal = db.scalars(select(Meal).where(Meal.id == meal_id).with_for_update()).one_or_none()
+    if meal is None:
+        raise MealNotFound
+    return meal
+
+
+def read_meal(db: Session, meal_id: UUID) -> MealView:
+    meal = db.scalars(select(Meal).where(Meal.id == meal_id)).one_or_none()
+    if meal is None or meal.deleted_at is not None:
+        raise MealNotFound
+    return _views(db, [meal])[0]
+
+
+def edit_meal(db: Session, meal_id: UUID, edit: MealEdit, now: datetime) -> MealView:
+    """Replaces the entry's items; its time and day stay. Run inside one transaction.
+
+    The last edit wins: one that lists an item removed in the meantime brings it back.
+    """
+    meal = _locked_meal(db, meal_id)
+    if meal.deleted_at is not None:
+        raise MealNotFound
+    rows = {row.id: row for row in db.scalars(select(MealItem).where(MealItem.meal_id == meal_id))}
+    added = [item.id for item in edit.items if item.id not in rows]
+    if added and db.scalars(select(MealItem.id).where(MealItem.id.in_(added))).first():
+        raise ItemIdTaken
+    for position, item in enumerate(edit.items):
+        values = item.model_dump(exclude={"id"}) | {"position": position, "deleted_at": None}
+        row = rows.pop(item.id, None)
+        if row is None:
+            db.add(MealItem(id=item.id, meal_id=meal_id, source="manual", **values))
+        else:
+            for column, value in values.items():
+                setattr(row, column, value)
+    for row in rows.values():  # the items the edit leaves out
+        row.deleted_at = row.deleted_at or now
+    db.flush()
+    db.expire_all()  # so that the reply shows what the database stored
+    return _views(db, [meal])[0]
+
+
+def remove_meal(db: Session, meal_id: UUID, now: datetime) -> None:
+    """Hides the entry and keeps it. Removing it again changes nothing."""
+    meal = _locked_meal(db, meal_id)
+    meal.deleted_at = meal.deleted_at or now
 
 
 def day_meals(db: Session, day: date) -> DayMeals:
