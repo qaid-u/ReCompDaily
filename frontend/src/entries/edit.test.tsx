@@ -183,6 +183,83 @@ test('leaving the edit screen discards unsaved changes', async () => {
   expect(saves()).toHaveLength(0)
 })
 
+const removals = () => calls.filter((c) => c.key === `DELETE /meals/${ID}`)
+
+test('removing asks first, and keeping the meal sends nothing', async () => {
+  await openEdit()
+
+  press('Remove meal')
+
+  const question = screen.getByRole('group', { name: 'Remove this meal?' })
+  expect(document.activeElement).toBe(question)
+  expect(screen.getByText(/the app cannot bring it back/)).toBeDefined()
+  press('Keep meal')
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Remove meal' }),
+  )
+  expect(removals()).toHaveLength(0)
+})
+
+test('a confirmed removal returns to today without the meal', async () => {
+  reply(`DELETE /meals/${ID}`, { status: 204, body: null })
+  await openEdit()
+  press('Remove meal')
+  reply('GET /days/2026-01-15/meals', { body: noMeals })
+
+  press('Yes, remove meal')
+
+  await screen.findByText('✓ Meal removed')
+  await screen.findByText('No meals yet.')
+  expect(window.location.hash).toBe('#today')
+  expect(removals()).toHaveLength(1)
+})
+
+test('removing the last item offers to remove the meal instead', async () => {
+  await openEdit()
+  press('Remove item 2')
+
+  press('Remove item 1')
+
+  expect(screen.getByText(/needs at least one item/)).toBeDefined()
+  expect(input(1, 'Name').value).toBe('Rice')
+  expect(removals()).toHaveLength(0)
+  // With a second item again, that explanation no longer applies.
+  press('Add another item')
+  expect(screen.queryByText(/needs at least one item/)).toBeNull()
+})
+
+test('an unconfirmed removal says so and can be tried again', async () => {
+  await openEdit()
+  press('Remove meal')
+
+  press('Yes, remove meal')
+
+  await screen.findByText(/removing it twice is harmless/)
+  expect(window.location.hash).toBe(`#edit/${ID}`)
+  expect(removals()).toHaveLength(1) // never retried by itself
+  reply(`DELETE /meals/${ID}`, { status: 204, body: null })
+  press('Yes, remove meal')
+  await screen.findByText('✓ Meal removed')
+})
+
+test('the meal cannot be saved while it is being removed', async () => {
+  await openEdit()
+  const fake = globalThis.fetch
+  vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+    init.method === 'DELETE'
+      ? new Promise<Response>(() => {})
+      : fake(url, init),
+  )
+  press('Remove meal')
+
+  press('Yes, remove meal')
+
+  await screen.findByRole('button', { name: 'Removing…' })
+  const save = screen.getByRole('button', { name: 'Save changes' })
+  expect(save.matches(':disabled')).toBe(true)
+  expect(input(1, 'Name').matches(':disabled')).toBe(true)
+})
+
 test('an edit that ends after leaving reloads today without moving you', async () => {
   await openEdit()
   let finish: (response: Response) => void = () => {}

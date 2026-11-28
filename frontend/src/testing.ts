@@ -49,7 +49,8 @@ export function startFakeApi() {
       if (!listed) throw new TypeError('network error')
       const { status = 200, body } =
         listed.length > 1 ? listed.shift()! : listed[0]
-      return new Response(JSON.stringify(body), { status })
+      const content = status === 204 ? null : JSON.stringify(body)
+      return new Response(content, { status })
     }),
   )
   window.location.hash = ''
