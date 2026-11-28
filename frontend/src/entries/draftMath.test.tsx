@@ -24,7 +24,11 @@ test('only an amount that could be stored is read', () => {
     120n,
   ])
   expect(hundredths('999999.99')).toBe(99_999_999n)
-  for (const text of ['', '.', '-1', '1.005', '1,5', '1e3', '1000000']) {
+  // The backend refuses these too (backend/app/amounts.py), so nothing it would
+  // store goes unread here and unscaled.
+  const unread = ['', '.', '-1', '1.005', '1,5', '1e3', '1000000']
+  const alsoRefused = ['300.000', '+300', '3e2', '3_00', '١٥', '１５']
+  for (const text of [...unread, ...alsoRefused]) {
     expect(hundredths(text), text).toBeNull()
   }
 })

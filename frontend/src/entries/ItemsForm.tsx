@@ -24,11 +24,14 @@ export default function ItemsForm({
   draft,
   saveLabel,
   onRemoveLast,
+  onDiscard,
 }: {
   draft: Draft
   saveLabel: string
   /** Given for a saved entry: its last item cannot be removed on its own. */
   onRemoveLast?: () => void
+  /** Offered once a save has failed. */
+  onDiscard: () => void
 }) {
   const { items, saving, failure } = draft
   const form = useRef<HTMLFormElement>(null)
@@ -41,6 +44,17 @@ export default function ItemsForm({
     )
     ;(failure.general.length > 0 ? summary.current : invalid)?.focus()
   }, [failure])
+
+  // When the focused button goes with its item, focus moves to the item now there.
+  const focusNext = useRef<number | null>(null)
+  useEffect(() => {
+    const at = focusNext.current
+    if (at === null) return
+    focusNext.current = null
+    form.current
+      ?.querySelectorAll('fieldset')
+      [Math.min(at, items.length - 1)]?.focus()
+  }, [items])
 
   return (
     <form
@@ -56,7 +70,7 @@ export default function ItemsForm({
         Draft total: {totalsLine(draftTotals(items))}
       </p>
       {items.map((item, index) => (
-        <fieldset key={item.id} className="space-y-2">
+        <fieldset key={item.id} tabIndex={-1} className="space-y-2">
           <legend className="font-semibold">Item {index + 1}</legend>
           {ITEM_FIELDS.map((field) => {
             const id = `item-${item.id}-${field}`
@@ -94,8 +108,9 @@ export default function ItemsForm({
               className="button"
               disabled={saving}
               onClick={() => {
-                if (items.length > 1) draft.removeItem(index)
-                else onRemoveLast?.()
+                if (items.length === 1) return onRemoveLast?.()
+                focusNext.current = index
+                draft.removeItem(index)
               }}
             >
               Remove item {index + 1}
@@ -134,6 +149,23 @@ export default function ItemsForm({
       >
         {saving ? 'Saving…' : saveLabel}
       </button>
+      {draft.unsaved && !saving && (
+        <div className="space-y-1">
+          <button
+            type="button"
+            className="button w-full"
+            onClick={() => {
+              focusNext.current = 0
+              onDiscard()
+            }}
+          >
+            Discard changes
+          </button>
+          <p className="text-sm text-(--rc-text-muted)">
+            Discarding does not undo a save that already reached the app.
+          </p>
+        </div>
+      )}
     </form>
   )
 }

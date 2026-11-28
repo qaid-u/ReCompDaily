@@ -214,6 +214,34 @@ test('a confirmed removal returns to today without the meal', async () => {
   expect(removals()).toHaveLength(1)
 })
 
+test('removing an item moves focus to the item now in its place', async () => {
+  const group = (number: number) =>
+    screen.getByRole('group', { name: `Item ${number}` })
+  await openEdit()
+  press('Add another item')
+  type(3, 'Name', 'Water')
+
+  press('Remove item 2')
+
+  expect(document.activeElement).toBe(group(2))
+  expect(input(2, 'Name').value).toBe('Water')
+  press('Remove item 2') // the last in the list
+  expect(document.activeElement).toBe(group(1))
+})
+
+test('pressing remove on the last item again returns to the question', async () => {
+  await openEdit()
+  press('Remove item 2')
+  const remove = screen.getByRole('button', { name: 'Remove item 1' })
+  fireEvent.click(remove)
+  const question = screen.getByRole('group', { name: 'Remove this meal?' })
+  remove.focus()
+
+  fireEvent.click(remove)
+
+  expect(document.activeElement).toBe(question)
+})
+
 test('removing the last item offers to remove the meal instead', async () => {
   await openEdit()
   press('Remove item 2')
@@ -263,7 +291,7 @@ test('the meal cannot be saved while it is being removed', async () => {
   expect(input(1, 'Name').matches(':disabled')).toBe(true)
 })
 
-test('an edit that ends after leaving reloads today without moving you', async () => {
+test('an edit that ends after you reach today makes it read again', async () => {
   await openEdit()
   let finish: (response: Response) => void = () => {}
   const fake = globalThis.fetch

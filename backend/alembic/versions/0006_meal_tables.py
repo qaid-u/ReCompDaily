@@ -87,6 +87,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Waits for saves in progress and holds off new ones, so that the check below sees
+    # every row. The app takes these tables in this order too, which avoids deadlocks.
+    op.execute("LOCK TABLE meal, meal_item IN ACCESS EXCLUSIVE MODE")
     for table in ("meal", "meal_item"):
         op.execute(
             f"""

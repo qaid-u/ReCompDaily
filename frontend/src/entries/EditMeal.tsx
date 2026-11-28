@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ApiError,
   VALUES,
@@ -14,10 +14,24 @@ import { useLoad } from '../useLoad'
 import type { DraftItem } from './draftMath'
 import ItemsForm from './ItemsForm'
 import RemoveMeal, { type Ask } from './RemoveMeal'
+import { mealTime } from './summary'
 import { filled, useItems } from './useDraft'
 
-/** `move` says that the owner is still on this screen, so may be taken on. */
-export type OnChanged = (what: 'updated' | 'removed', move: boolean) => void
+/**
+ * Why a form must be kept while the owner is on other screens: a save or removal is
+ * running, or one was not confirmed. `at` is the meal's time, to tell meals apart.
+ */
+export type Hold = {
+  status: 'pending' | 'not-saved' | 'not-removed'
+  at: string
+}
+
+type Props = {
+  /** Must not change between renders. */
+  onHold: (id: string, hold: Hold | null) => void
+  onChanged: (id: string, what: 'updated' | 'removed') => void
+  onDiscard: (id: string) => void
+}
 
 const isGone = (error: unknown) =>
   error instanceof ApiError && error.code === 'meal_not_found'
@@ -29,13 +43,7 @@ function toDraft(item: SavedItem): DraftItem {
   return { ...loaded, loaded }
 }
 
-export default function EditMeal({
-  id,
-  onChanged,
-}: {
-  id: string
-  onChanged: OnChanged
-}) {
+export default function EditMeal({ id, ...props }: Props & { id: string }) {
   // A removed entry is an answer, not a failure to load.
   const load = useCallback(
     () =>
@@ -57,7 +65,7 @@ export default function EditMeal({
       {state.status === 'error' && <LoadError onRetry={reload} />}
       {state.status === 'ready' &&
         (state.data ? (
-          <EditForm meal={state.data} onChanged={onChanged} />
+          <EditForm meal={state.data} {...props} />
         ) : (
           <p className="mt-2">This meal was removed or does not exist.</p>
         ))}
@@ -65,18 +73,28 @@ export default function EditMeal({
   )
 }
 
-function EditForm({ meal, onChanged }: { meal: Meal; onChanged: OnChanged }) {
+function EditForm({
+  meal,
+  onHold,
+  onChanged,
+  onDiscard,
+}: Props & { meal: Meal }) {
   const list = useItems(() => meal.items.map(toDraft))
   const [ask, setAsk] = useState<Ask | null>(null)
   const [removing, setRemoving] = useState(false)
   const [removeFailed, setRemoveFailed] = useState(false)
-  const here = useRef(false)
+
+  const status: Hold['status'] | null =
+    list.saving || removing
+      ? 'pending'
+      : removeFailed
+        ? 'not-removed'
+        : list.unsaved
+          ? 'not-saved'
+          : null
   useEffect(() => {
-    here.current = true
-    return () => {
-      here.current = false
-    }
-  }, [])
+    onHold(meal.id, status && { status, at: mealTime(meal.logged_at) })
+  }, [status, meal, onHold])
 
   // The whole list is sent, so sending it twice changes nothing more.
   const save = () =>
@@ -86,7 +104,7 @@ function EditForm({ meal, onChanged }: { meal: Meal; onChanged: OnChanged }) {
           meal.id,
           list.items.map((item) => ({ id: item.id, ...filled(item) })),
         )
-        onChanged('updated', here.current)
+        onChanged(meal.id, 'updated')
       },
       (error) =>
         isGone(error)
@@ -99,7 +117,7 @@ function EditForm({ meal, onChanged }: { meal: Meal; onChanged: OnChanged }) {
     setRemoveFailed(false)
     try {
       await removeMeal(meal.id)
-      onChanged('removed', here.current)
+      onChanged(meal.id, 'removed')
     } catch {
       setRemoveFailed(true)
     } finally {
@@ -111,14 +129,15 @@ function EditForm({ meal, onChanged }: { meal: Meal; onChanged: OnChanged }) {
     <>
       <p className="text-(--rc-text-muted)">
         Changes are not saved until you press Save changes. Leaving this screen
-        discards them.
+        discards them, unless a save is running or has failed.
       </p>
       {/* Nothing can be changed or saved while the meal is being removed. */}
       <fieldset disabled={removing} className="min-w-0">
         <ItemsForm
           draft={{ ...list, save }}
           saveLabel="Save changes"
-          onRemoveLast={() => setAsk('last-item')}
+          onRemoveLast={() => setAsk({ why: 'last-item' })}
+          onDiscard={() => onDiscard(meal.id)}
         />
       </fieldset>
       <RemoveMeal
@@ -127,7 +146,7 @@ function EditForm({ meal, onChanged }: { meal: Meal; onChanged: OnChanged }) {
         saving={list.saving}
         removing={removing}
         failed={removeFailed}
-        onAsk={() => setAsk('button')}
+        onAsk={() => setAsk({ why: 'button' })}
         onKeep={() => {
           setAsk(null)
           setRemoveFailed(false)

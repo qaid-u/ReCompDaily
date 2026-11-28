@@ -26,6 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.amounts import Amount, PlainNumber
 from app.entries.models import Meal, MealItem
 
 # The database check on meal.local_date names the same zone.
@@ -53,8 +54,7 @@ Unit = Annotated[
     AfterValidator(_plain_text),
 ]
 # Two decimal places and this upper bound match the numeric(8,2) columns.
-Quantity = Annotated[Decimal, Field(gt=0, le=Decimal("999999.99"), decimal_places=2)]
-Amount = Annotated[Decimal, Field(ge=0, le=Decimal("999999.99"), decimal_places=2)]
+Quantity = Annotated[Decimal, Field(gt=0, le=Decimal("999999.99"), decimal_places=2), PlainNumber]
 
 
 class Item(BaseModel):
@@ -250,10 +250,11 @@ def remove_meal(db: Session, meal_id: UUID, now: datetime) -> None:
 
 def all_meals(db: Session) -> list[tuple[Meal, list[MealItem]]]:
     """Every stored entry and item, removed ones too, for the export (FR-019)."""
+    # Meals are read first, as everywhere: a downgrade locks the tables in this order.
+    meals = db.scalars(select(Meal).order_by(Meal.logged_at, Meal.created_at, Meal.id)).all()
     items: dict[UUID, list[MealItem]] = {}
     for item in db.scalars(select(MealItem).order_by(MealItem.position, MealItem.id)):
         items.setdefault(item.meal_id, []).append(item)
-    meals = db.scalars(select(Meal).order_by(Meal.logged_at, Meal.created_at, Meal.id))
     return [(meal, items.get(meal.id, [])) for meal in meals]
 
 

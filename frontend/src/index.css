@@ -10,9 +10,10 @@
     outline: 3px solid var(--rc-focus);
     outline-offset: 2px;
   }
-  /* Keeps a focused control from ending up behind the bottom navigation. */
+  /* Keeps a focused control from ending up behind the bottom navigation, or behind
+     the notice of an unconfirmed save at the top. */
   html {
-    scroll-padding-bottom: 5rem;
+    scroll-padding-block: 5rem;
   }
 }
 
