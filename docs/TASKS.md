@@ -46,6 +46,13 @@ API: `POST /api/v1/meals` (201 when stored, 200 when the same save is sent again
 
 API: `GET`, `PUT` and `DELETE /api/v1/meals/{id}`. `PUT` sends the whole item list (422 for a bad list, or an ID of another meal's item); `DELETE` only marks the meal removed (204, also when repeated). A missing or removed meal is 404, except for repeating its removal.
 
+**T-06 (2026-11-28):** built in two parts, (a) API and (b) Settings screen. Both have code and automated tests. Owner-approved: one JSON file (format in [DATA-MODEL.md](DATA-MODEL.md)), not encrypted, with no import or restore; database dumps are a separate task (B-01). Saved foods and weights join the export in T-11 and T-13, so AC-034 is not fully met yet. No migration. AC-036 is deferred with sign-in. Downloading was not tried on either phone or from an installed app.
+
+API: `GET /api/v1/export`.
+
+## Before real data
+**B-01: database backups** (owner, 2026-11-28; split from T-06; PRD §7 and TH-07). Encrypted `pg_dump` to the owner's computer, weekly and before migrations; keep the last 8; store the recovery key apart; restore into an empty database and match counts and totals, removed entries too, before real use and then quarterly. Propose the encryption tool first. The owner enters the database password; it never goes into chat or the repository. **Must pass before real data.**
+
 ## Spike
 **S-01: Sakuga effects** (after T-01, before any Sakuga control is used; PRD §10). Owner-approved: read `button.js` and `toggle.js`, including the embedded core; patch only vendored copies in this repo, leaving `~/refs/sakuga-vfx` unchanged. Check: no network calls; Off and Low; success-only save effect; effect budget, 0 frames at rest and hidden-tab cancel; reduced motion; canvas `aria-hidden`; contrast; React 19 wrappers; both phones and screen readers. Record each pass or fail and any patches. If Low or success-only effects cannot be done cleanly, report it and propose native controls.
 

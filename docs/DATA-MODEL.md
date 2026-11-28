@@ -46,6 +46,8 @@ PostgreSQL; Alembic migrations are the schema's source. Columns are **NOT NULL u
 
 Date-key PKs serve "weight series" (read from 6 days before the first point), "targets on date" and "day type on date". Export reads everything. The small AI log needs no extra index.
 
+**Export format (version 1, 2026-11-28):** one JSON object with `format` (`recomp-export`), `version`, `exported_at`, `time_zone`, `counts`, `meals` (each with its `items`), `target_sets` and `day_settings`. Rows carry every column under its own name, removed rows too. Decimals are strings; instants use the `+08:00` offset. Totals and effective targets are not included: effective = override, else calculated. All of it is read in one read-only, repeatable-read transaction. A new table must be added to the export or listed as left out; a test fails otherwise.
+
 ## Sensitive data and retention
 - **Health-adjacent:** targets and inputs, day types, food, weights. **Secrets:** session hash (the sign-in key is a server setting, not in the database). No email or name field.
 - **Protection:** owner-only API, TLS, parameterised queries, no values in logs, least-privilege database role, MFA on provider accounts, encrypted dumps. Verify provider encryption at rest; no column-level encryption proposed. Export omits owner, session and AI tables.

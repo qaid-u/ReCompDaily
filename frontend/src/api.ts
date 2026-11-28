@@ -109,6 +109,53 @@ export const editMeal = (
 export const removeMeal = (id: string) =>
   request<void>(`/meals/${id}`, undefined, 'DELETE')
 
+export type ExportCounts = {
+  meals: number
+  meal_items: number
+  target_sets: number
+  day_settings: number
+}
+export type ExportFile = { name: string; text: string; counts: ExportCounts }
+
+/** Throws unless `text` is a whole export holding as many records as it says. */
+function readExport(text: string): ExportFile {
+  const file = JSON.parse(text) as {
+    format: string
+    version: number
+    exported_at: string
+    counts: ExportCounts
+    meals: { items: unknown[] }[]
+    target_sets: unknown[]
+    day_settings: unknown[]
+  }
+  const found: ExportCounts = {
+    meals: file.meals.length,
+    meal_items: file.meals.reduce((sum, meal) => sum + meal.items.length, 0),
+    target_sets: file.target_sets.length,
+    day_settings: file.day_settings.length,
+  }
+  const names = Object.keys(found) as (keyof ExportCounts)[]
+  if (
+    file.format !== 'recomp-export' ||
+    file.version !== 1 ||
+    names.some((name) => found[name] !== file.counts[name])
+  ) {
+    throw new ApiError('incomplete_export')
+  }
+  const day = file.exported_at.slice(0, 10)
+  return { name: `recomp-export-${day}.json`, text, counts: found }
+}
+
+/** The file is kept as the text that arrived, so nothing in it is rewritten. */
+export async function getExport(): Promise<ExportFile> {
+  const response = await fetch('/api/v1/export', {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(60_000),
+  })
+  if (!response.ok) throw new ApiError('unknown')
+  return readExport(await response.text())
+}
+
 /** "1910.00" becomes "1910" and "70.50" becomes "70.5", without using numbers. */
 export const trimDecimal = (value: string) =>
   value.includes('.') ? value.replace(/\.?0+$/, '') : value
