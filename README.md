@@ -1,6 +1,6 @@
 # ReComp
 
-Personal food-logging PWA. So far you can set daily targets, mark a day as gym or rest, and type in meals, and see, edit and remove today's. AI estimates are not built yet. **It has no sign-in: run it only on your own computer, with fake data** (see [No sign-in](#no-sign-in)). Use fake data only until the terms checks in [docs/TASKS.md](docs/TASKS.md) (T-01) pass.
+Personal food-logging PWA. So far you can set daily targets, mark a day as gym or rest, type in meals, see, edit and remove today's, and download your records. AI estimates are not built yet. **It has no sign-in: run it only on your own computer, with fake data** (see [No sign-in](#no-sign-in)). Use fake data only until the terms checks in [docs/TASKS.md](docs/TASKS.md) (T-01) pass.
 
 ## Prerequisites
 - Node.js 24 and npm
@@ -67,6 +67,9 @@ uv run --directory backend alembic upgrade head
 4. In the app's environment, set `DATABASE_URL` to the transaction pooler string.
 
 Free projects may be paused after 7 days of low activity and have no backups to download.
+
+## Your copy of the records
+**Settings → Prepare export** makes one JSON file: every meal and item (removed ones too), the target history and the day types. It is not encrypted, so keep it private. The app cannot import or restore it, so it is not a database backup. Encrypted database dumps and a restore test are not set up yet (task B-01 in [docs/TASKS.md](docs/TASKS.md)) and are needed before real data.
 
 ## No sign-in
 Sign-in was removed on 2026-11-26 while the rest of the app is built. **Anyone who can reach the app can use all of it**, which will include reading and changing your records and using your AI quota. Until sign-in returns:

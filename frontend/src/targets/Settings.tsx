@@ -1,4 +1,5 @@
 import { getTargets } from '../api'
+import ExportSection from '../export/ExportSection'
 import { LoadError, Loading } from '../ui'
 import { useLoad } from '../useLoad'
 import TargetsForm from './TargetsForm'
@@ -22,6 +23,8 @@ export default function Settings() {
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError onRetry={reload} />}
       {state.status === 'ready' && <TargetsForm initial={state.data.target} />}
+      {/* Shown even if the targets cannot be loaded. */}
+      <ExportSection />
     </>
   )
 }

@@ -81,7 +81,7 @@ All MVP. **[CONFIRM]** marks a proposed value or rule, not a decision. "Values" 
 | FR-016 | Editing an entry or saved food never changes the other [CONFIRM]. |
 | FR-017 | The owner can open a past date and see its entries, day type, totals and applicable targets. Adding or editing past entries is allowed [CONFIRM]. Dates before the first target show no target. |
 | FR-018 | The owner can add and correct one bodyweight (kg) per date [CONFIRM] and see a 7-day trend: the mean of readings in the 7 calendar days ending on each date; missing days are ignored [CONFIRM]. |
-| FR-019 | The owner can download all food entries (including hidden), saved foods, target inputs and history, day types and weights. Format [CONFIRM]. |
+| FR-019 | The owner can download all food entries (including hidden), saved foods, target inputs and history, day types and weights, as one unencrypted JSON file that the app cannot import (owner, 2026-11-28). |
 | FR-020 | The app is installable on Android and iPhone. With no connection, an open app says it is offline and never reports an unsaved change as saved. Offline launch and data viewing are not supported. |
 
 | ID | Non-functional requirement and test |
