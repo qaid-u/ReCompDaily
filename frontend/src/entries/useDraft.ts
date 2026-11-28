@@ -1,5 +1,5 @@
-// The entry being typed. It lives above the screens, so that switching screens
-// loses neither the draft nor a save that is still running. A reload does.
+// Items being typed. The draft of a new entry lives above the screens, so that
+// switching screens loses neither it nor a save that is still running. A reload does.
 import { useState } from 'react'
 import {
   ApiError,
@@ -13,15 +13,15 @@ import {
 export const MAX_ITEMS = 20
 export const ITEM_FIELDS: ItemField[] = [...ITEM_TEXT, ...VALUES]
 
-export type DraftItem = Item & { key: number }
+// The browser makes the ID of each new item, as it does for a new entry.
+export type DraftItem = Item & { id: string }
 export type Failure = {
   fields: Record<string, string>
   general: string[]
 }
 
-let lastKey = 0
 const emptyItem = (): DraftItem => ({
-  key: ++lastKey,
+  id: crypto.randomUUID(),
   name: '',
   quantity: '',
   unit: '',
@@ -31,11 +31,8 @@ const emptyItem = (): DraftItem => ({
   fat_g: '',
 })
 
-// The ID is made with the draft: a save sent twice then stores one entry.
-const emptyDraft = () => ({ id: crypto.randomUUID(), items: [emptyItem()] })
-
 /** Empty fields are left out, so the backend says that they are required. */
-const filled = (item: DraftItem): Partial<Item> =>
+export const filled = (item: DraftItem): Partial<Item> =>
   Object.fromEntries(
     ITEM_FIELDS.flatMap((field) => {
       const text = item[field].trim()
@@ -43,12 +40,11 @@ const filled = (item: DraftItem): Partial<Item> =>
     }),
   )
 
-function toFailure(error: unknown): Failure {
+/** `otherwise` explains a failure that names no field. */
+function toFailure(error: unknown, otherwise: () => string): Failure {
   const failure: Failure = { fields: {}, general: [] }
   if (!(error instanceof ApiError) || error.errors.length === 0) {
-    failure.general.push(
-      'Could not confirm the save. Your input is kept. Press Save to try again; this will not make a second copy.',
-    )
+    failure.general.push(otherwise())
     return failure
   }
   for (const { field, message } of error.errors) {
@@ -60,71 +56,88 @@ function toFailure(error: unknown): Failure {
   return failure
 }
 
-export function useDraft(onSaved: () => void) {
-  const [draft, setDraft] = useState(emptyDraft)
+/** A list of items and the state of the save that sends it. */
+export function useItems(start: () => DraftItem[]) {
+  const [items, setItems] = useState(start)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
 
-  // The draft cannot change during a save: success replaces it.
+  // The list cannot change during a save: success replaces it or leaves it.
   function change(index: number, field: ItemField, value: string) {
     if (saving) return
-    setDraft((current) => ({
-      ...current,
-      items: current.items.map((item, at) =>
+    setItems((current) =>
+      current.map((item, at) =>
         at === index ? { ...item, [field]: value } : item,
       ),
-    }))
+    )
   }
 
   // Errors point at item numbers, so they are dropped when the numbers move.
-  function setItems(items: DraftItem[]) {
+  function moveItems(next: DraftItem[]) {
     if (saving) return
     setFailure(null)
-    setDraft((current) => ({ ...current, items }))
+    setItems(next)
   }
 
-  async function save() {
+  async function save(
+    send: () => Promise<void>,
+    explain: (error: unknown) => string,
+  ) {
     if (saving) return
     setSaving(true)
     setFailure(null)
     try {
-      await createMeal({ id: draft.id, items: draft.items.map(filled) })
-      setDraft(emptyDraft())
-      onSaved()
+      await send()
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'meal_id_reused') {
-        // An earlier try did save. A new ID lets the owner choose to save again.
-        setDraft((current) => ({ ...current, id: crypto.randomUUID() }))
-        setFailure({
-          fields: {},
-          general: [
-            'An earlier try already saved this entry as it was then. Check Today first. Pressing Save again adds what is here as another entry.',
-          ],
-        })
-      } else {
-        // A failed save is never retried by itself.
-        setFailure(toFailure(error))
-      }
+      // A failed save is never retried by itself.
+      setFailure(toFailure(error, () => explain(error)))
     } finally {
       setSaving(false)
     }
   }
 
   return {
-    items: draft.items,
+    items,
     saving,
     failure,
     change,
     save,
+    clear: () => setItems([emptyItem()]),
     addItem: () => {
-      if (draft.items.length < MAX_ITEMS)
-        setItems([...draft.items, emptyItem()])
+      if (items.length < MAX_ITEMS) moveItems([...items, emptyItem()])
     },
     removeItem: (index: number) => {
-      if (draft.items.length > 1)
-        setItems(draft.items.filter((_, at) => at !== index))
+      if (items.length > 1) moveItems(items.filter((_, at) => at !== index))
     },
   }
 }
 
-export type Draft = ReturnType<typeof useDraft>
+export function useDraft(onSaved: () => void) {
+  // The ID is made with the draft: a save sent twice then stores one entry.
+  const [id, setId] = useState(() => crypto.randomUUID())
+  const list = useItems(() => [emptyItem()])
+
+  const save = () =>
+    list.save(
+      async () => {
+        await createMeal({ id, items: list.items.map(filled) })
+        setId(crypto.randomUUID())
+        list.clear()
+        onSaved()
+      },
+      (error) => {
+        if (error instanceof ApiError && error.code === 'meal_id_reused') {
+          // An earlier try did save. A new ID lets the owner choose to save again.
+          setId(crypto.randomUUID())
+          return 'An earlier try already saved this entry as it was then. Check Today first. Pressing Save again adds what is here as another entry.'
+        }
+        return 'Could not confirm the save. Your input is kept. Press Save to try again; this will not make a second copy.'
+      },
+    )
+
+  return { ...list, save }
+}
+
+export type Draft = Omit<ReturnType<typeof useItems>, 'save' | 'clear'> & {
+  save: () => Promise<void>
+}

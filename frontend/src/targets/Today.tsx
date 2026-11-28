@@ -24,7 +24,7 @@ async function loadToday() {
   return { day, meals }
 }
 
-export default function Today({ mealSaved }: { mealSaved: boolean }) {
+export default function Today({ notice }: { notice: string | null }) {
   const { state, reload } = useLoad(loadToday)
 
   // A page left open may now show another day, or a change made on the other phone.
@@ -40,7 +40,7 @@ export default function Today({ mealSaved }: { mealSaved: boolean }) {
     <>
       <h1 className="text-2xl font-bold">Today</h1>
       <p role="status" className="text-(--rc-success)">
-        {mealSaved && '✓ Meal saved'}
+        {notice}
       </p>
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError onRetry={reload} />}

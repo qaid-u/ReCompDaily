@@ -23,30 +23,39 @@ export default function MealList({ day }: { day: DayMeals }) {
     <>
       <p className="mt-2 font-semibold">Eaten: {summary(day.totals)}</p>
       <ul className="mt-2 space-y-3">
-        {day.meals.map((meal) => (
-          <li
-            key={meal.id}
-            className="rounded border border-(--rc-border) p-3 break-words"
-          >
-            <h3 className="font-semibold">
-              {time.format(new Date(meal.logged_at))}
-            </h3>
-            <p>{summary(meal.totals)}</p>
-            <ul className="mt-2 divide-y divide-(--rc-border)">
-              {meal.items.map((item, position) => (
-                // Saved items have a fixed order.
-                <li key={position} className="py-2">
-                  <p>
-                    {item.name}, {trimDecimal(item.quantity)} {item.unit}
-                  </p>
-                  <p className="text-sm text-(--rc-text-muted)">
-                    {summary(item)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
+        {day.meals.map((meal) => {
+          const at = time.format(new Date(meal.logged_at))
+          return (
+            <li
+              key={meal.id}
+              className="rounded border border-(--rc-border) p-3 break-words"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-semibold">{at}</h3>
+                <a
+                  href={`#edit/${meal.id}`}
+                  aria-label={`Edit meal at ${at}`}
+                  className="button flex items-center justify-center"
+                >
+                  Edit
+                </a>
+              </div>
+              <p>{summary(meal.totals)}</p>
+              <ul className="mt-2 divide-y divide-(--rc-border)">
+                {meal.items.map((item) => (
+                  <li key={item.id} className="py-2">
+                    <p>
+                      {item.name}, {trimDecimal(item.quantity)} {item.unit}
+                    </p>
+                    <p className="text-sm text-(--rc-text-muted)">
+                      {summary(item)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          )
+        })}
       </ul>
     </>
   )

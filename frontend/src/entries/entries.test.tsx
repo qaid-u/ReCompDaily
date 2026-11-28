@@ -18,6 +18,7 @@ import {
 } from '../testing'
 
 const rice = {
+  id: '00000000-0000-4000-8000-00000000000a',
   name: 'Rice',
   quantity: '150.00',
   unit: 'g',
