@@ -67,7 +67,7 @@ All MVP. **[CONFIRM]** marks a proposed value or rule, not a decision. "Values" 
 | FR-002 | Code calculates separate gym and rest targets (values) from the §1 factors without AI; inputs are shown. Required: weight, height, age, sex, daily activity, training frequency, duration and intensity, fat-loss rate; body fat optional. Formula and macro rules: [TARGETS.md](TARGETS.md) (approved 2026-11-26). |
 | FR-003 | The owner can override any target and return to the calculated value. A target change applies from today; past days keep theirs. |
 | FR-004 | A daily gym/rest toggle selects the target set; untouched days are rest. Past days can be toggled. |
-| FR-005 | The owner can manually create, view and edit entries of ≥1 item, each with name, portion (quantity, unit; grams allowed) and values ≥0. Units are free text, not converted. Removing the last item is blocked, offering to remove the entry. Edits replace old values. |
+| FR-005 | The owner can manually create, view and edit entries of ≥1 item, each with name, portion (quantity, unit; grams allowed) and values ≥0. Units are free text, not converted. An entry has at most 20 items. Removing the last item is blocked, offering to remove the entry. Edits replace old values. |
 | FR-006 | Removing an entry hides it from views and totals but retains it, and it is exported [CONFIRM]. |
 | FR-007 | Code computes all entry and day totals from item values; model-supplied totals are ignored. |
 | FR-008 | Today shows day type, entries, and total, target and remainder (or excess) for each value. |
@@ -280,7 +280,7 @@ Main risk of A: those content terms may conflict with limiting third-party use. 
 - Main risk: a cached old frontend meets a changed API; prompt to update.
 
 **IDs**
-- Recommend: server-generated UUIDv4; an ID never grants access. Alternative: integer sequences, smaller and ordered.
+- Recommend: server-generated UUIDv4; an ID never grants access. **Exception (owner, 2026-11-27):** the browser makes a meal's UUIDv4, so that a save sent twice stores one entry. Alternative: integer sequences, smaller and ordered.
 - Main risk: UUIDv4 gives no order; sort by timestamps.
 
 ## §8 Threat model (APPROVED WITH CHECKS)

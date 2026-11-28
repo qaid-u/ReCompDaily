@@ -34,6 +34,15 @@ def problem(
     )
 
 
+def future_date() -> JSONResponse:
+    return problem(
+        422,
+        "future_date",
+        "A future date cannot be used",
+        errors=[{"field": "path.day", "message": "must be today or earlier"}],
+    )
+
+
 async def _http_error(request: Request, error: HTTPException) -> JSONResponse:
     phrase = HTTPStatus(error.status_code).phrase
     code = phrase.lower().replace(" ", "_")
