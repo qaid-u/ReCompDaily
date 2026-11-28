@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
+import AddMeal from './entries/AddMeal'
+import { useDraft } from './entries/useDraft'
 import Settings from './targets/Settings'
 import Today from './targets/Today'
 
@@ -16,12 +18,27 @@ function onHashChange(changed: () => void) {
 export default function App() {
   const hash = useSyncExternalStore(onHashChange, () => window.location.hash)
   const current = hash === '#settings' ? '#settings' : '#today'
+  const adding = hash === '#add'
+  const [mealSaved, setMealSaved] = useState(false)
+  const draft = useDraft(() => {
+    // Only from the form: a save that ends later must not move the owner.
+    if (window.location.hash === '#add') window.location.hash = '#today'
+    setMealSaved(true)
+  })
+  // The message is dropped once the owner moves on from Today.
+  if (mealSaved && (adding || current === '#settings')) setMealSaved(false)
+
+  function content() {
+    if (current === '#settings') return <Settings />
+    if (adding) return <AddMeal draft={draft} />
+    return <Today mealSaved={mealSaved} />
+  }
 
   return (
     <div className="mx-auto max-w-md">
       <main className="p-4 pb-24">
         <p className="text-sm text-(--rc-text-muted)">ReComp</p>
-        {current === '#settings' ? <Settings /> : <Today />}
+        {content()}
       </main>
       <nav
         aria-label="Main"

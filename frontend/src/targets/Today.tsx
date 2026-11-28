@@ -3,12 +3,15 @@ import {
   DAY_TYPES,
   VALUES,
   getDay,
+  getDayMeals,
   getTargets,
   saveDayType,
   trimDecimal,
   type Day,
+  type DayMeals,
   type DayType,
 } from '../api'
+import MealList from '../entries/MealList'
 import { ErrorText, LoadError, Loading } from '../ui'
 import { useLoad } from '../useLoad'
 import { DAY_LABEL, VALUE_LABEL } from './labels'
@@ -16,10 +19,12 @@ import { DAY_LABEL, VALUE_LABEL } from './labels'
 // The backend says what today is, so the phone's time zone does not matter.
 async function loadToday() {
   const { today } = await getTargets()
-  return getDay(today)
+  // Both or neither: a day is never shown with part of its data missing.
+  const [day, meals] = await Promise.all([getDay(today), getDayMeals(today)])
+  return { day, meals }
 }
 
-export default function Today() {
+export default function Today({ mealSaved }: { mealSaved: boolean }) {
   const { state, reload } = useLoad(loadToday)
 
   // A page left open may now show another day, or a change made on the other phone.
@@ -34,14 +39,19 @@ export default function Today() {
   return (
     <>
       <h1 className="text-2xl font-bold">Today</h1>
+      <p role="status" className="text-(--rc-success)">
+        {mealSaved && '✓ Meal saved'}
+      </p>
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError onRetry={reload} />}
-      {state.status === 'ready' && <DayCard initial={state.data} />}
+      {state.status === 'ready' && (
+        <DayCard initial={state.data.day} meals={state.data.meals} />
+      )}
     </>
   )
 }
 
-function DayCard({ initial }: { initial: Day }) {
+function DayCard({ initial, meals }: { initial: Day; meals: DayMeals }) {
   const [day, setDay] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<'saved' | 'failed' | null>(null)
@@ -120,9 +130,14 @@ function DayCard({ initial }: { initial: Day }) {
         </p>
       )}
 
-      <p className="mt-6 text-(--rc-text-muted)">
-        Food logging is not built yet.
-      </p>
+      <h2 className="mt-6 text-lg font-semibold">Meals</h2>
+      <a
+        href="#add"
+        className="button button-primary mt-2 flex items-center justify-center"
+      >
+        Add meal
+      </a>
+      <MealList day={meals} />
     </>
   )
 }

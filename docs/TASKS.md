@@ -38,6 +38,10 @@ No template was available; replace this proposed list with the template's.
 
 API: `GET` and `PUT /api/v1/targets` (a save sends the inputs and every override that should apply; leaving one out resets it), `GET /api/v1/days/{date}`, `PUT /api/v1/days/{date}/day-type`. Future dates are refused.
 
+**T-04 (2026-11-27):** built in two parts, (a) storage and API and (b) screens. Both have code and automated tests; each is over the ~400-line limit. Owner-approved: the browser makes the meal ID; an entry gets the server's time when saved (past dates wait for T-12); at most 20 items; `APP_TZ` must be `Asia/Kuala_Lumpur`. Migration `0006` has not been applied to Supabase. AC-013 is deferred with sign-in. NFR-007 was checked by automated test and a reload in the local demo, not on two phones.
+
+API: `POST /api/v1/meals` (201 when stored, 200 when the same save is sent again, 409 when the ID has other content), `GET /api/v1/days/{date}/meals`.
+
 ## Spike
 **S-01: Sakuga effects** (after T-01, before any Sakuga control is used; PRD §10). Owner-approved: read `button.js` and `toggle.js`, including the embedded core; patch only vendored copies in this repo, leaving `~/refs/sakuga-vfx` unchanged. Check: no network calls; Off and Low; success-only save effect; effect budget, 0 frames at rest and hidden-tab cancel; reduced motion; canvas `aria-hidden`; contrast; React 19 wrappers; both phones and screen readers. Record each pass or fail and any patches. If Low or success-only effects cannot be done cleanly, report it and propose native controls.
 
