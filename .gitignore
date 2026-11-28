@@ -35,6 +35,7 @@ coverage/
 *.age
 backups/
 exports/
+recomp-export-*.json
 pgdata/
 
 # Uploads
