@@ -1,4 +1,7 @@
-"""Tables from migration 0006. Their check constraints are defined there."""
+"""Tables from migration 0006, and meal.rating from 0007.
+
+Their check constraints are defined in those migrations.
+"""
 
 import uuid
 from datetime import date, datetime
@@ -34,6 +37,7 @@ class Meal(Base):
     local_date: Mapped[date]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rating: Mapped[int | None] = mapped_column(SmallInteger)
 
 
 class MealItem(Base):

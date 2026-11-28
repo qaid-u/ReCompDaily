@@ -1,5 +1,17 @@
-import { useCallback, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import type { Meal } from './api'
+import { Toaster, type Message } from './effects/feedback'
+import History from './history/History'
 import AddMeal from './entries/AddMeal'
+import ReplaceDraft from './entries/ReplaceDraft'
+import { mealTime } from './entries/summary'
+import { BusyBar, OfflineBanner } from './Status'
+import WeightScreen from './weight/WeightScreen'
 import EditMeal, { type Hold } from './entries/EditMeal'
 import Unconfirmed, { type Note } from './entries/Unconfirmed'
 import { useDraft } from './entries/useDraft'
@@ -8,18 +20,22 @@ import ProgressScreen from './progress/ProgressScreen'
 import Settings from './targets/Settings'
 import Today from './targets/Today'
 
-// Only the screens that exist. The others join the navigation as they are built.
-const SCREENS = [
+// The bottom bar. Progress is opened from the streak on Today.
+const TABS = [
   { hash: '#today', label: 'Today', icon: 'today' },
-  { hash: '#progress', label: 'Progress', icon: 'progress' },
+  { hash: '#history', label: 'History', icon: 'history' },
+  { hash: '#add', label: 'Add', icon: 'plus' },
+  { hash: '#weight', label: 'Weight', icon: 'weight' },
   { hash: '#settings', label: 'Settings', icon: 'settings' },
 ] as const
+const SCREENS = ['#today', '#history', '#weight', '#progress', '#settings']
 
 const EDIT = /^#edit\/([0-9a-f-]{36})$/
+const HISTORY = /^#history(?:\/(\d{4}-\d{2}-\d{2}))?$/
 const NOTICE = {
-  saved: '✓ Meal saved',
-  updated: '✓ Changes saved',
-  removed: '✓ Meal removed',
+  saved: 'Meal saved',
+  updated: 'Changes saved',
+  removed: 'Meal removed',
 }
 const UNCONFIRMED = {
   'not-saved': (at: string) => `Not saved: your changes to the ${at} meal.`,
@@ -33,15 +49,20 @@ function onHashChange(changed: () => void) {
 
 export default function App() {
   const hash = useSyncExternalStore(onHashChange, () => window.location.hash)
-  const current =
-    SCREENS.find((screen) => screen.hash === hash)?.hash ?? '#today'
+  const past = HISTORY.exec(hash)
+  const current = past ? '#history' : SCREENS.includes(hash) ? hash : '#today'
   const adding = hash === '#add'
   const editing = EDIT.exec(hash)?.[1]
-  const [notice, setNotice] = useState<keyof typeof NOTICE | null>(null)
+  // A new screen starts at its top, not where the last one was scrolled to.
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0
+  }, [hash])
+  const lit = adding ? '#add' : editing ? null : current
+  const [notice, setNotice] = useState<Message | null>(null)
   // Counts finished writes, so that Today, if already open, reads its data again.
   const [writes, setWrites] = useState(0)
   function finished(what: keyof typeof NOTICE) {
-    setNotice(what)
+    setNotice({ text: NOTICE[what], at: Date.now() })
     setWrites((count) => count + 1)
   }
   const draft = useDraft(() => {
@@ -61,9 +82,20 @@ export default function App() {
       return changed
     })
   }, [])
+  // The list the owner was last on, which an edit goes back to.
+  const [list, setList] = useState('#today')
+  const onList =
+    !adding && !editing && (current === '#today' || current === '#history')
+  const here = current === '#today' ? '#today' : hash
+  if (onList && list !== here) setList(here)
+  const back = {
+    href: list,
+    label: list.startsWith('#history') ? 'History' : 'Today',
+  }
+
   /** Done with a meal's form. An owner who is elsewhere is not moved. */
   function close(id: string) {
-    if (window.location.hash === `#edit/${id}`) window.location.hash = '#today'
+    if (window.location.hash === `#edit/${id}`) window.location.hash = list
     hold(id, null)
   }
   // Sorted, so that a form never moves in the page, which would drop its focus.
@@ -80,27 +112,63 @@ export default function App() {
     notes.push({ href: '#add', text: 'Not saved: your new meal.' })
   }
 
-  // The message is dropped once the owner moves on from Today.
-  if (notice && (adding || editing || current !== '#today')) setNotice(null)
+  // The message is dropped once the owner moves on from the lists.
+  if (notice && !onList) setNotice(null)
+
+  // A meal waiting for the owner to agree that it replaces what they typed.
+  const [asking, setAsking] = useState<{ meal: Meal; on: string } | null>(null)
+  function copy(meal: Meal) {
+    setAsking(null)
+    draft.fill(meal.items)
+    window.location.hash = '#add'
+  }
+  function repeat(meal: Meal) {
+    // A save that is running or unconfirmed is never replaced.
+    if (draft.saving || draft.unsaved) window.location.hash = '#add'
+    else if (draft.dirty) setAsking({ meal, on: hash })
+    else copy(meal)
+  }
+  if (asking && asking.on !== hash) setAsking(null)
 
   function screen() {
+    if (adding) return <AddMeal draft={draft} onRepeat={repeat} />
+    if (editing) return null // its form is below
     if (current === '#settings') return <Settings />
     if (current === '#progress') return <ProgressScreen />
-    if (adding) return <AddMeal draft={draft} />
-    if (editing) return null // its form is below
-    return <Today key={writes} notice={notice && NOTICE[notice]} />
+    if (current === '#weight') return <WeightScreen />
+    if (past) {
+      return (
+        <History key={`${hash} ${writes}`} date={past[1]} onRepeat={repeat} />
+      )
+    }
+    return <Today key={writes} onRepeat={repeat} />
   }
 
   return (
     <div className="mx-auto max-w-md">
-      <main className="p-4 pb-28">
-        <p className="mb-1 text-lg font-extrabold italic">ReComp</p>
+      <BusyBar />
+      <main className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
+        <OfflineBanner />
         <Unconfirmed notes={notes} />
-        {screen()}
+        <Toaster message={notice} />
+        {asking && (
+          <ReplaceDraft
+            at={mealTime(asking.meal.logged_at)}
+            onReplace={() => copy(asking.meal)}
+            onKeep={() => setAsking(null)}
+          />
+        )}
+        <div
+          key={past ? '#history' : adding ? '#add' : current}
+          className="screen-in"
+        >
+          {screen()}
+        </div>
         {forms.map((id) => (
-          <div key={id} hidden={id !== editing}>
+          <div key={id} hidden={id !== editing} className="screen-in">
             <EditMeal
               id={id}
+              back={back}
               onHold={hold}
               onChanged={(meal, what) => {
                 close(meal)
@@ -113,16 +181,22 @@ export default function App() {
       </main>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-md gap-1 border-t-2 border-(--rc-border) bg-(--rc-surface) px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className="bottom-nav fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-md gap-1 border-t-2 border-(--rc-border) bg-(--rc-surface) px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
-        {SCREENS.map((link) => (
+        {TABS.map((link) => (
           <a
             key={link.hash}
             href={link.hash}
-            aria-current={link.hash === current ? 'page' : undefined}
-            className="nav-link"
+            aria-current={link.hash === lit ? 'page' : undefined}
+            className={`nav-link ${link.hash === '#add' ? 'nav-add' : ''}`}
           >
-            <Icon name={link.icon} />
+            {link.hash === '#add' ? (
+              <span>
+                <Icon name={link.icon} />
+              </span>
+            ) : (
+              <Icon name={link.icon} />
+            )}
             {link.label}
           </a>
         ))}

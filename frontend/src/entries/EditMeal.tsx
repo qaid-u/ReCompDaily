@@ -31,6 +31,8 @@ type Props = {
   onHold: (id: string, hold: Hold | null) => void
   onChanged: (id: string, what: 'updated' | 'removed') => void
   onDiscard: (id: string) => void
+  /** The list the owner came from. */
+  back: { href: string; label: string }
 }
 
 const isGone = (error: unknown) =>
@@ -43,7 +45,11 @@ function toDraft(item: SavedItem): DraftItem {
   return { ...loaded, loaded }
 }
 
-export default function EditMeal({ id, ...props }: Props & { id: string }) {
+export default function EditMeal({
+  id,
+  back,
+  ...props
+}: Props & { id: string }) {
   // A removed entry is an answer, not a failure to load.
   const load = useCallback(
     () =>
@@ -58,8 +64,8 @@ export default function EditMeal({ id, ...props }: Props & { id: string }) {
   return (
     <>
       <PageTitle icon="edit">Edit meal</PageTitle>
-      <a href="#today" className="inline-block min-h-11 py-2 underline">
-        Back to Today
+      <a href={back.href} className="inline-block min-h-11 py-2 underline">
+        Back to {back.label}
       </a>
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError onRetry={reload} />}
@@ -78,7 +84,7 @@ function EditForm({
   onHold,
   onChanged,
   onDiscard,
-}: Props & { meal: Meal }) {
+}: Omit<Props, 'back'> & { meal: Meal }) {
   const list = useItems(() => meal.items.map(toDraft))
   const [ask, setAsk] = useState<Ask | null>(null)
   const [removing, setRemoving] = useState(false)

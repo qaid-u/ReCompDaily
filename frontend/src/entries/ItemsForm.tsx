@@ -1,6 +1,9 @@
 // The item fields shared by the Add and Edit screens.
 import { Fragment, useEffect, useRef } from 'react'
 import type { ItemField } from '../api'
+import Button, { ImplicitSubmit } from '../effects/Button'
+import { TextField } from '../effects/feedback'
+import { useOnline } from '../online'
 import { VALUE_LABEL } from '../targets/labels'
 import { ErrorText } from '../ui'
 import { draftTotals, type DraftItem } from './draftMath'
@@ -14,6 +17,24 @@ const LABEL: Record<ItemField, string> = {
   ...VALUE_LABEL,
 }
 const DECIMAL = (field: ItemField) => field !== 'name' && field !== 'unit'
+// One tap instead of typing. Any other unit can still be typed.
+const UNITS = ['g', 'ml', 'serving', 'plate', 'cup', 'piece']
+
+/** The keyboard's Enter moves to the next field; only the last one saves. */
+function nextField(event: React.KeyboardEvent<HTMLFormElement>) {
+  const at = event.target as HTMLElement
+  if (event.key !== 'Enter' || !at.matches('input, sakuga-input')) return
+  const fields = [
+    ...event.currentTarget.querySelectorAll<HTMLElement>(
+      'input[data-item-field], sakuga-input',
+    ),
+  ]
+  const next = fields[fields.indexOf(at) + 1]
+  if (!next || fields.indexOf(at) < 0) return
+  event.preventDefault()
+  event.stopPropagation()
+  next.focus()
+}
 
 const scalingNote = (item: DraftItem) =>
   item.unit.trim() === item.loaded?.unit
@@ -34,6 +55,7 @@ export default function ItemsForm({
   onDiscard: () => void
 }) {
   const { items, saving, failure } = draft
+  const online = useOnline()
   const form = useRef<HTMLFormElement>(null)
   const summary = useRef<HTMLDivElement>(null)
 
@@ -60,15 +82,15 @@ export default function ItemsForm({
     <form
       ref={form}
       noValidate
-      className="mt-4 space-y-6"
+      className="mt-3 space-y-4"
+      // Capture, so that this runs before a field passes Enter on to the form.
+      onKeyDownCapture={nextField}
       onSubmit={(event) => {
         event.preventDefault()
-        void draft.save()
+        if (online) void draft.save()
       }}
     >
-      <p className="rounded-2xl border-3 border-(--rc-border) bg-(--rc-accent) p-3 font-extrabold">
-        Draft total: {totalsLine(draftTotals(items))}
-      </p>
+      <ImplicitSubmit disabled={saving || !online} />
       {items.map((item, index) => (
         <fieldset
           key={item.id}
@@ -87,21 +109,58 @@ export default function ItemsForm({
                   className={`flex min-w-0 flex-col justify-end ${field === 'name' ? 'col-span-full' : ''}`}
                 >
                   <label htmlFor={id}>{LABEL[field]}</label>
-                  <input
-                    id={id}
-                    className="field"
-                    inputMode={DECIMAL(field) ? 'decimal' : 'text'}
-                    autoComplete="off"
-                    readOnly={saving}
-                    value={item[field]}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? `${id}-error` : undefined}
-                    onChange={(event) =>
-                      draft.change(index, field, event.target.value)
-                    }
-                  />
+                  {field === 'name' ? (
+                    <TextField
+                      id={id}
+                      label={LABEL[field]}
+                      value={item[field]}
+                      disabled={saving}
+                      invalid={!!error}
+                      onChange={(value) => draft.change(index, field, value)}
+                    />
+                  ) : (
+                    <input
+                      id={id}
+                      data-item-field
+                      enterKeyHint={
+                        index === items.length - 1 && field === 'fat_g'
+                          ? 'done'
+                          : 'next'
+                      }
+                      className="field"
+                      inputMode={DECIMAL(field) ? 'decimal' : 'text'}
+                      autoComplete="off"
+                      readOnly={saving}
+                      value={item[field]}
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? `${id}-error` : undefined}
+                      onChange={(event) =>
+                        draft.change(index, field, event.target.value)
+                      }
+                    />
+                  )}
                   {error && <ErrorText id={`${id}-error`}>{error}</ErrorText>}
                 </div>
+                {field === 'unit' && (
+                  <div
+                    role="toolbar"
+                    aria-label={`Common units for item ${index + 1}`}
+                    className="swipe-row col-span-full -my-1 flex gap-2 py-1"
+                  >
+                    {UNITS.map((unit) => (
+                      <button
+                        key={unit}
+                        type="button"
+                        className="min-h-11 min-w-11 shrink-0 cursor-pointer rounded-full border-2 border-(--rc-border) px-3 text-sm font-bold aria-pressed:bg-(--rc-accent)"
+                        aria-pressed={item.unit === unit}
+                        disabled={saving}
+                        onClick={() => draft.change(index, 'unit', unit)}
+                      >
+                        {unit}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {field === 'unit' && item.loaded && (
                   <p
                     role="status"
@@ -130,14 +189,12 @@ export default function ItemsForm({
         </fieldset>
       ))}
 
-      <button
-        type="button"
-        className="button w-full"
+      <Button
         disabled={saving || items.length >= MAX_ITEMS}
         onClick={draft.addItem}
       >
         Add another item
-      </button>
+      </Button>
       {items.length >= MAX_ITEMS && (
         <p>An entry can have up to {MAX_ITEMS} items.</p>
       )}
@@ -153,25 +210,25 @@ export default function ItemsForm({
           )}
         </div>
       )}
-      <button
-        type="submit"
-        className="button button-primary w-full"
-        disabled={saving}
-      >
-        {saving ? 'Saving…' : saveLabel}
-      </button>
+      {/* The running total and Save stay in reach however long the form is. */}
+      <div className="save-bar">
+        <p className="mb-1 text-sm font-extrabold">
+          Draft total: {totalsLine(draftTotals(items))}
+        </p>
+        <Button variant="primary" type="submit" disabled={saving || !online}>
+          {saving ? 'Saving…' : saveLabel}
+        </Button>
+      </div>
       {draft.unsaved && !saving && (
         <div className="space-y-1">
-          <button
-            type="button"
-            className="button w-full"
+          <Button
             onClick={() => {
               focusNext.current = 0
               onDiscard()
             }}
           >
             Discard changes
-          </button>
+          </Button>
           <p className="text-sm text-(--rc-text-muted)">
             Discarding does not undo a save that already reached the app.
           </p>

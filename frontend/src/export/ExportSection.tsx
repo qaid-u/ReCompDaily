@@ -2,11 +2,17 @@
 // has arrived and its record counts match (AC-035).
 import { useEffect, useRef, useState } from 'react'
 import { getExport, type ExportCounts } from '../api'
+import Button, { type ButtonElement } from '../effects/Button'
+import { LoadingBar } from '../effects/feedback'
+import { useSakuga } from '../effects/loader'
 import { ErrorText } from '../ui'
 
+type File = { url: string; name: string; counts: ExportCounts }
 type State =
-  | { status: 'idle' | 'preparing' | 'failed' }
-  | { status: 'ready'; url: string; name: string; counts: ExportCounts }
+  | { status: 'idle' | 'failed' }
+  /** `file` is set once it is whole, while the bar runs to the end. */
+  | { status: 'preparing'; done: number; file?: File }
+  | ({ status: 'ready' } & File)
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
@@ -16,12 +22,20 @@ const summary = (counts: ExportCounts) =>
     count(counts.meal_items, 'item'),
     count(counts.target_sets, 'target set'),
     count(counts.day_settings, 'day type'),
+    count(counts.weights, 'weight'),
   ].join(', ')
 
 export default function ExportSection() {
   const [state, setState] = useState<State>({ status: 'idle' })
   const url = useRef<string | null>(null)
   const here = useRef(false)
+  const button = useRef<ButtonElement>(null)
+  const animated = useSakuga('progress')
+
+  function offer(file: File) {
+    setState({ status: 'ready', ...file })
+    button.current?.done?.() // only now that there is a whole file
+  }
 
   // The file is held in memory only while this screen is open.
   useEffect(() => {
@@ -36,14 +50,21 @@ export default function ExportSection() {
   async function prepare() {
     if (url.current) URL.revokeObjectURL(url.current)
     url.current = null
-    setState({ status: 'preparing' })
+    setState({ status: 'preparing', done: 0 })
     try {
-      const file = await getExport()
+      const file = await getExport((done) => {
+        // The bar reaches the end only once the file has passed its checks.
+        if (here.current && done < 1) {
+          setState({ status: 'preparing', done })
+        }
+      })
       if (!here.current) return
       const blob = new Blob([file.text], { type: 'application/json' })
       url.current = URL.createObjectURL(blob)
       const { name, counts } = file
-      setState({ status: 'ready', url: url.current, name, counts })
+      const made = { url: url.current, name, counts }
+      if (animated) setState({ status: 'preparing', done: 1, file: made })
+      else offer(made)
     } catch {
       setState({ status: 'failed' })
     }
@@ -57,17 +78,15 @@ export default function ExportSection() {
       </h2>
       <p>
         One JSON file with every meal, including removed ones, your target
-        history and your day types.
+        history, your day types and your weights.
       </p>
       <p>
         The file holds health data and is not encrypted, so keep it private. The
         app cannot import or restore it.
       </p>
-      <button
-        type="button"
-        className="button"
+      <Button
+        ref={button}
         // Not disabled while preparing, which would drop keyboard focus.
-        aria-disabled={preparing}
         onClick={() => {
           if (!preparing) void prepare()
         }}
@@ -77,7 +96,16 @@ export default function ExportSection() {
           : state.status === 'failed'
             ? 'Retry'
             : 'Prepare export'}
-      </button>
+      </Button>
+      {state.status === 'preparing' && (
+        <LoadingBar
+          label="Preparing your export"
+          progress={state.done}
+          onDone={() => {
+            if (state.file) offer(state.file)
+          }}
+        />
+      )}
       <div role="status">
         {state.status === 'ready' && (
           <p>

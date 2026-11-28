@@ -80,10 +80,12 @@ All MVP. **[CONFIRM]** marks a proposed value or rule, not a decision. "Values" 
 | FR-015 | The owner can save a meal for reuse (explicit save, not automatic [CONFIRM]). A saved food picked from the list, or whose name equals the text ignoring case and extra spaces, is offered with zero AI calls and added after confirmation [CONFIRM]. No fuzzy or photo matching [CONFIRM]. Duplicate names under the same matching rule are rejected. |
 | FR-016 | Editing an entry or saved food never changes the other [CONFIRM]. |
 | FR-017 | The owner can open a past date and see its entries, day type, totals and applicable targets. Adding or editing past entries is allowed [CONFIRM]. Dates before the first target show no target. |
-| FR-018 | The owner can add and correct one bodyweight (kg) per date [CONFIRM] and see a 7-day trend: the mean of readings in the 7 calendar days ending on each date; missing days are ignored [CONFIRM]. |
+| FR-018 | The owner can add and correct one bodyweight (kg, above 0 and at most 500) per date, past or today; saving a date again replaces it and there is no delete. The 7-day trend is the mean of readings in the 7 calendar days ending on each date; missing days are ignored (owner, 2026-11-28). |
 | FR-019 | The owner can download all food entries (including hidden), saved foods, target inputs and history, day types and weights, as one unencrypted JSON file that the app cannot import (owner, 2026-11-28). |
 | FR-020 | The app is installable on Android and iPhone. With no connection, an open app says it is offline and never reports an unsaved change as saved. Offline launch and data viewing are not supported. |
 | FR-021 | Game progress (owner, 2026-11-28), worked out from stored records on each read; nothing new is stored. **Logged day:** at least one meal not removed. **XP:** 20 per logged day (today counts at once) and 10 per value on target on a logged day that has ended; extra meals add none. **On target** (bounds included, of that day's target for its day type): kcal 90–110%, protein 90–130%, carbs and fat 80–120%; none without a target or for a target of 0. **Level:** 1, plus 1 per 200 XP. **Streak:** logged days in a row; an unfinished today does not break it. **Badges:** first logged day; streaks of 3, 7 and 30 days; first protein day on target; first day with all four on target; 10 such days. Removing or editing meals, or changing a day type or today's targets, can change progress, badges included. A new badge or level is announced only if won since the app was opened. |
+| FR-022 | The owner can give a saved meal 1 to 5 stars, or clear them (owner, 2026-11-28). Editing the meal keeps its rating. Ratings change no total and earn no XP. They are exported. |
+| FR-023 | The owner can copy an earlier meal's items into the new-meal draft, from a meal on Today or History or from up to 4 different meals of the last 3 days shown on Add (owner, 2026-11-28). Nothing is saved until Save. A draft with typing in it is replaced only after the owner agrees, and never while its save is running or unconfirmed. The copy is not scaled by quantity (FR-011). |
 
 | ID | Non-functional requirement and test |
 |---|---|
@@ -189,6 +191,8 @@ Acceptance covers each item's bucket; rules marked [CONFIRM] elsewhere remain op
 | PWA install | MVP | Installability is confirmed. |
 | Offline view | Out of scope | I chose online only; only an offline notice is included. |
 | Barcode scan | Later | Not requested; packaged-food share is unknown. |
+| Meal rating | MVP (added 2026-11-28) | Owner request. |
+| Repeat an earlier meal | MVP (added 2026-11-28) | Owner request: faster logging without saved foods. |
 | Game progress: streak, XP, levels, badges | MVP (added 2026-11-28) | Owner request. Calculated only. Risk: scores can make eating stressful; eating below a range earns nothing for that value. |
 | Weekly summary | Later | Daily views and trend come first. |
 | Offline logging queue | Out of scope | Conflicts with online only. |
@@ -328,7 +332,9 @@ Since answered: sign-in (question 3; Google Authenticator codes, 2026-11-26). Si
 T-01 must also verify: routing both apps in one Vercel project, Vercel's temporary filesystem, Groq free quota and image + strict schema, estimate quality on local dishes, and cold-start times.
 
 ## §10 Screens (PROPOSED)
-**Update (owner, 2026-11-28):** the screens now follow a Figma Make design (brief in [FIGMA-PROMPT.md](FIGMA-PROMPT.md)): navy `#1D1A4A`, lavender `#B8B3FF`, white, thick outlines and solid offset shadows, with Nunito served by the app (`@fontsource/nunito`, OFL-1.1). [tokens.css](../frontend/src/tokens.css) is the source of truth and **replaces the colour table below**. Only built screens were restyled (Today, Add, Edit, Settings), plus a new Progress screen for FR-021; the navigation is Today, Progress, Settings. The design's other screens wait for their tasks. Rewards use a short CSS burst, off with reduced motion; the effects setting and Sakuga controls below are not built.
+**Update (owner, 2026-11-28):** the screens now follow a Figma Make design (brief in [FIGMA-PROMPT.md](FIGMA-PROMPT.md)): navy `#1D1A4A`, lavender `#B8B3FF`, white, thick outlines and solid offset shadows, with Nunito served by the app (`@fontsource/nunito`, OFL-1.1). [tokens.css](../frontend/src/tokens.css) is the source of truth and **replaces the colour table below**. The design's AI and saved-food screens wait for their tasks.
+
+**Update 2 (owner, 2026-11-28): this replaces the Components, Effect moments, Effects setting, Effect budget and vendoring text below.** All eleven Sakuga VFX controls are in use, vendored unchanged in [frontend/public/sakuga](../frontend/public/sakuga) (MIT, commit `c3dabb1`); results of checks are under S-01 in [TASKS.md](TASKS.md). Settings has one "Anime animations" switch per device, on by default; off, or if a file fails to load, native controls are used. A Sakuga loading bar shows when the app first opens in a browser session (about 2 s, skipped for reduced motion) and while an export is prepared; a thin bar shows during every request. Success messages use the Sakuga toast; failures stay on screen beside what failed. **Navigation:** Today, History, Add, Weight, Settings; Progress opens from the streak on Today. Settings has three tabs: Targets, My data, App. History views past days and edits or removes their meals; adding to a past day is not built.
 This PRD has no §9; the approved data model is in [DATA-MODEL.md](DATA-MODEL.md). New values are [CONFIRM].
 
 **Style reference** (`c3dabb1`; read README, SKILL.md and listings only):

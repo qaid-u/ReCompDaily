@@ -1,4 +1,5 @@
 import { DAY_TYPES, VALUES, trimDecimal, type Target } from '../api'
+import { formatDate } from './dates'
 import { DAY_LABEL, VALUE_LABEL } from './labels'
 
 export default function TargetSummary({ target }: { target: Target }) {
@@ -8,7 +9,7 @@ export default function TargetSummary({ target }: { target: Target }) {
         Current targets
       </h3>
       <p className="text-sm text-(--rc-text-muted)">
-        Since {target.effective_from}. * marks your override.
+        Since {formatDate(target.effective_from)}. * marks your override.
       </p>
       <table className="mt-2 w-full text-left">
         <thead>

@@ -10,7 +10,7 @@ PostgreSQL; Alembic migrations are the schema's source. Columns are **NOT NULL u
 | `auth_session` (§7) | `id`; `owner_id`; `token_hash bytea unique`; `created_at ts`; `expires_at ts` > created; `revoked_at ts?`. Cookie holds a random token; DB holds its hash |
 | `target_set` (FR-002–003) | `effective_from date` PK; `formula_version text`; `weight_kg, height_cm numeric(5,2)` >0; `other_inputs jsonb` object; calculated `gym_M?`, `rest_M?`; nullable `gym_override_M?`, `rest_override_M?`. Effective value = override, else calculated. Calculated values are all set, or all empty (no target could be calculated) with every override set (owner, 2026-11-26; migration `0005`) |
 | `day_setting` (FR-004) | `local_date` PK; `day_type text` in (`gym`,`rest`). No row = rest |
-| `meal` (FR-005–006, 017) | `id`; `logged_at ts` (when it counts); `local_date date`; `created_at ts`; `deleted_at ts?` |
+| `meal` (FR-005–006, 017, 022) | `id`; `logged_at ts` (when it counts); `local_date date`; `created_at ts`; `deleted_at ts?`; `rating smallint?` 1–5 (migration `0007`) |
 | `meal_item` (FR-005, 011) | `id`; `meal_id`; `position smallint` ≥0; `name varchar(100)` non-blank; `quantity numeric(8,2)` >0 and ≤999999.99; `unit varchar(20)` non-blank; `M`; `source text` in (`manual`,`ai`,`saved`); `deleted_at ts?` |
 | `saved_food` (FR-015) | `id`; `name varchar(100)` non-blank; `name_key text unique` non-blank; `created_at ts`. A reusable meal |
 | `saved_food_item` (FR-015–016) | `id`; `saved_food_id`; `position`, `name`, `quantity`, `unit`, `M`, `deleted_at?` as in `meal_item` |
@@ -31,7 +31,7 @@ PostgreSQL; Alembic migrations are the schema's source. Columns are **NOT NULL u
 - **Day boundary:** the server derives `local_date` from `logged_at` at midnight `Asia/Kuala_Lumpur`, also for backdated meals. `CHECK (local_date = (logged_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date)` (test in migration). Travel doesn't change the zone. Weight and day settings are plain dates.
 - **Precision:** use SQL `numeric` and Python `Decimal`, never float; round half-up to 2 places per item. The server sums saved values; display rounding comes last. Send decimals as JSON strings; draft sums in the browser use integer hundredths. The upper checks also reject `NaN`.
 - **Numbers sent in (owner, 2026-11-28):** quantities, calorie and macro values and target overrides are accepted only as text made of the digits 0–9 with at most 2 decimal places (`150`, `0.5`), as the browser reads them. JSON numbers and forms such as `300.000`, `+300` or `3e2` get a field error. Target inputs (weight, height and the rest) are not covered.
-- **Downgrades:** `0005` and `0006` lock their tables before checking for rows, so that a save in progress cannot be dropped with them.
+- **Downgrades:** `0005`, `0006` and `0007` lock their tables before checking for data, so that a save in progress cannot be dropped with them. `0007` refuses while there is any weight or rating.
 - **Scaling:** scale from the values loaded when editing began, not each keystroke. Repeated saves can still accumulate rounding.
 - **Totals are derived**, never stored: `SUM` over active items in active meals. This avoids stale totals.
 - **Cap:** only when cap > 0, one upsert increments the counter if `attempts < cap` and returns a row. In the same transaction insert the `reserved` log; commit before calling AI. No row means no call. Stuck reservations still count.
@@ -48,7 +48,7 @@ PostgreSQL; Alembic migrations are the schema's source. Columns are **NOT NULL u
 
 Date-key PKs serve "weight series" (read from 6 days before the first point), "targets on date" and "day type on date". Export reads everything. The small AI log needs no extra index.
 
-**Export format (version 1, 2026-11-28):** one JSON object with `format` (`recomp-export`), `version`, `exported_at`, `time_zone`, `counts`, `meals` (each with its `items`), `target_sets` and `day_settings`. Rows carry every column under its own name, removed rows too. Decimals are strings; instants use the `+08:00` offset. Totals and effective targets are not included: effective = override, else calculated. All of it is read in one read-only, repeatable-read transaction. A new table must be added to the export or listed as left out; a test fails otherwise.
+**Export format (version 2, 2026-11-28):** one JSON object with `format` (`recomp-export`), `version`, `exported_at`, `time_zone`, `counts`, `meals` (each with its `items`), `target_sets`, `day_settings` and `weights`. Rows carry every column under its own name, removed rows too. Decimals are strings; instants use the `+08:00` offset. Totals and effective targets are not included: effective = override, else calculated. All of it is read in one read-only, repeatable-read transaction. A new table must be added to the export or listed as left out; a test fails otherwise.
 
 ## Sensitive data and retention
 - **Health-adjacent:** targets and inputs, day types, food, weights. **Secrets:** session hash (the sign-in key is a server setting, not in the database). No email or name field.

@@ -97,6 +97,13 @@ class MealEdit(BaseModel):
         return items
 
 
+class RatingSave(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Must be sent; null clears the rating. Only a whole JSON number is accepted.
+    rating: Annotated[int, Field(strict=True, ge=1, le=5)] | None
+
+
 class ItemView(Item):
     id: UUID
 
@@ -117,6 +124,7 @@ class MealView(BaseModel):
     local_date: date
     items: list[ItemView]
     totals: Totals
+    rating: int | None  # 1 to 5, or None when not rated
 
 
 class DayMeals(BaseModel):
@@ -168,6 +176,7 @@ def _views(db: Session, meals: Sequence[Meal]) -> list[MealView]:
             local_date=meal.local_date,
             items=items[meal.id],
             totals=_totals(items[meal.id]),
+            rating=meal.rating,
         )
         for meal in meals
     ]
@@ -242,6 +251,16 @@ def edit_meal(db: Session, meal_id: UUID, edit: MealEdit, now: datetime) -> Meal
         row.deleted_at = row.deleted_at or now
     db.flush()
     db.expire_all()  # so that the reply shows what the database stored
+    return _views(db, [meal])[0]
+
+
+def rate_meal(db: Session, meal_id: UUID, rating: int | None) -> MealView:
+    """Sets or clears the entry's rating and nothing else. Run inside one transaction."""
+    meal = _locked_meal(db, meal_id)
+    if meal.deleted_at is not None:
+        raise MealNotFound
+    meal.rating = rating
+    db.flush()
     return _views(db, [meal])[0]
 
 

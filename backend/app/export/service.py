@@ -15,9 +15,10 @@ from sqlalchemy.orm import Session
 from app.db import Base
 from app.entries import service as entries
 from app.targets import service as targets
+from app.weight import service as weight
 
 FORMAT = "recomp-export"
-VERSION = 1
+VERSION = 2  # 2 added the weights and each meal's rating
 
 
 def _plain(value: object) -> object:
@@ -42,6 +43,7 @@ def build(db: Session, now: datetime) -> dict[str, Any]:
         for meal, items in entries.all_meals(db)
     ]
     target_rows, day_rows = targets.all_records(db)
+    weight_rows = weight.all_records(db)
     return {
         "format": FORMAT,
         "version": VERSION,
@@ -54,8 +56,10 @@ def build(db: Session, now: datetime) -> dict[str, Any]:
             "meal_items": sum(len(meal["items"]) for meal in meals),
             "target_sets": len(target_rows),
             "day_settings": len(day_rows),
+            "weights": len(weight_rows),
         },
         "meals": meals,
         "target_sets": [_record(row) for row in target_rows],
         "day_settings": [_record(row) for row in day_rows],
+        "weights": [_record(row) for row in weight_rows],
     }

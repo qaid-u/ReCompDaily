@@ -54,6 +54,14 @@ def register_entry_routes(app: FastAPI, database: Database) -> None:
                 errors=[{"field": "body.items", "message": "an item belongs to another meal"}],
             )
 
+    @app.put("/api/v1/meals/{meal_id}/rating", response_model=service.MealView)
+    def rate_meal(meal_id: UUID, body: service.RatingSave) -> service.MealView | JSONResponse:
+        try:
+            with database.session() as db, db.begin():
+                return service.rate_meal(db, meal_id, body.rating)
+        except service.MealNotFound:
+            return meal_not_found()
+
     @app.delete("/api/v1/meals/{meal_id}", status_code=204, response_model=None)
     def remove_meal(meal_id: UUID) -> Response:
         try:

@@ -6,6 +6,7 @@ import {
   ITEM_TEXT,
   VALUES,
   createMeal,
+  trimDecimal,
   type Item,
   type ItemField,
 } from '../api'
@@ -108,6 +109,12 @@ export function useItems(start: () => DraftItem[]) {
     unsaved,
     change,
     save,
+    /** Replaces the whole list, as a new draft. */
+    replace: (next: DraftItem[]) => {
+      setItems(next)
+      setFailure(null)
+      setUnsaved(false)
+    },
     /** Back to one empty item, with nothing left unsaved. */
     reset: () => {
       setItems([emptyItem()])
@@ -152,9 +159,35 @@ export function useDraft(onSaved: () => void) {
     list.reset()
   }
 
-  return { ...list, save, discard }
+  /** True once anything has been typed. */
+  const dirty =
+    list.items.length > 1 ||
+    list.items.some((item) => ITEM_FIELDS.some((field) => item[field] !== ''))
+
+  /** A copy of an earlier meal's items. Nothing is saved until Save. */
+  function fill(from: Item[]) {
+    if (list.saving || list.unsaved) return
+    setId(crypto.randomUUID())
+    list.replace(
+      from.map((source) => {
+        const item = emptyItem()
+        for (const field of ITEM_FIELDS) {
+          item[field] =
+            field === 'name' || field === 'unit'
+              ? source[field]
+              : trimDecimal(source[field])
+        }
+        return item
+      }),
+    )
+  }
+
+  return { ...list, save, discard, dirty, fill }
 }
 
-export type Draft = Omit<ReturnType<typeof useItems>, 'save' | 'reset'> & {
+export type Draft = Omit<
+  ReturnType<typeof useItems>,
+  'save' | 'reset' | 'replace'
+> & {
   save: () => Promise<void>
 }

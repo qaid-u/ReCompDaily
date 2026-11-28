@@ -19,6 +19,13 @@ type Field = {
   | { kind: 'radio' | 'select'; options: [value: string, label: string][] }
 )
 
+/** A heading shown above the field that starts each group. */
+export const GROUPS: Record<string, string> = {
+  weight_kg: 'About you',
+  daily_activity: 'Activity and training',
+  fat_loss_rate_pct: 'Your goal',
+}
+
 /** In the order shown, which also decides which error gets focus first. */
 export const INPUT_FIELDS: Field[] = [
   { name: 'weight_kg', label: 'Weight (kg)', kind: 'decimal' },
@@ -32,6 +39,11 @@ export const INPUT_FIELDS: Field[] = [
       ['female', 'Female'],
       ['male', 'Male'],
     ],
+  },
+  {
+    name: 'body_fat_pct',
+    label: 'Body fat % (optional)',
+    kind: 'decimal',
   },
   {
     name: 'daily_activity',
@@ -75,11 +87,6 @@ export const INPUT_FIELDS: Field[] = [
       ['0.5', '0.5'],
       ['0.75', '0.75'],
     ],
-  },
-  {
-    name: 'body_fat_pct',
-    label: 'Body fat % (optional)',
-    kind: 'decimal',
   },
 ]
 

@@ -6,12 +6,19 @@ import { calls, reply, startFakeApi, stopFakeApi } from '../testing'
 
 const file = {
   format: 'recomp-export',
-  version: 1,
+  version: 2,
   exported_at: '2026-01-15T23:30:00+08:00',
-  counts: { meals: 1, meal_items: 2, target_sets: 0, day_settings: 1 },
+  counts: {
+    meals: 1,
+    meal_items: 2,
+    target_sets: 0,
+    day_settings: 1,
+    weights: 1,
+  },
   meals: [{ items: [{ kcal: '999999.99' }, {}] }],
   target_sets: [],
   day_settings: [{}],
+  weights: [{}],
 }
 const make = vi.fn((blob: Blob) => `blob:file-${blob.size}`)
 const revoke = vi.fn()
@@ -30,7 +37,7 @@ afterEach(stopFakeApi)
 async function openSettings() {
   window.location.hash = '#settings'
   render(<App />)
-  await screen.findByRole('heading', { name: 'Export your data' })
+  fireEvent.click(await screen.findByRole('tab', { name: 'My data' }))
 }
 const section = () =>
   within(screen.getByRole('region', { name: 'Export your data' }))
@@ -65,7 +72,7 @@ test('a whole export is offered as a file with the text as it arrived', async ()
   press('Prepare export')
 
   await section().findByText(
-    /File ready: 1 meal, 2 items, 0 target sets, 1 day type\./,
+    /File ready: 1 meal, 2 items, 0 target sets, 1 day type, 1 weight\./,
   )
   expect(link()?.getAttribute('download')).toBe('recomp-export-2026-01-15.json')
   expect(link()?.getAttribute('href')).toMatch(/^blob:/)
@@ -84,7 +91,8 @@ test.each([
     200,
   ],
   ['a missing day type', JSON.stringify({ ...file, day_settings: [] }), 200],
-  ['another format', JSON.stringify({ ...file, version: 2 }), 200],
+  ['another format', JSON.stringify({ ...file, version: 1 }), 200],
+  ['a missing weight', JSON.stringify({ ...file, weights: [] }), 200],
   ['something else', '{}', 200],
 ])('%s offers no file', async (_, text, status) => {
   await openSettings()
