@@ -7,6 +7,7 @@ export type Ask = 'button' | 'last-item'
 
 export default function RemoveMeal({
   ask,
+  oneItem,
   saving,
   removing,
   failed,
@@ -15,6 +16,7 @@ export default function RemoveMeal({
   onRemove,
 }: {
   ask: Ask | null
+  oneItem: boolean
   saving: boolean
   removing: boolean
   failed: boolean
@@ -54,7 +56,7 @@ export default function RemoveMeal({
       tabIndex={-1}
       className="mt-8 space-y-3 rounded border-2 border-(--rc-danger) p-3"
     >
-      {ask === 'last-item' && (
+      {ask === 'last-item' && oneItem && (
         <p>A meal needs at least one item. You can remove the whole meal.</p>
       )}
       <p id="remove-meal" className="font-semibold">

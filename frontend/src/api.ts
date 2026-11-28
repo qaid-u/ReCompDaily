@@ -1,5 +1,6 @@
-// The backend's routes. Decimals travel as strings: never turn them
-// into numbers here, and leave every calculation to the backend.
+// The backend's routes. Decimals travel as strings: never turn them into
+// numbers. The backend does every calculation on saved data; only an unsaved
+// draft is worked out in the browser (entries/draftMath.ts).
 
 export const DAY_TYPES = ['rest', 'gym'] as const
 export type DayType = (typeof DAY_TYPES)[number]

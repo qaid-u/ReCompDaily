@@ -42,6 +42,10 @@ API: `GET` and `PUT /api/v1/targets` (a save sends the inputs and every override
 
 API: `POST /api/v1/meals` (201 when stored, 200 when the same save is sent again, 409 when the ID has other content), `GET /api/v1/days/{date}/meals`.
 
+**T-05 (2026-11-28):** built in four parts: (a) API, (b1) edit screen, (b2) removal, (c) draft totals and quantity scaling. All have code and automated tests; (b1) is over the ~400-line limit and (a) is at it. Owner-approved: removal asks first and has no restore; only saved items scale, until a calorie or macro value is typed (FR-011); the browser makes the IDs of added items. Added while building: an item whose unit differs is not scaled. No migration. The screens can edit only today's meals; past days wait for T-12. AC-013 is deferred with sign-in, and removed records reach the export in T-06.
+
+API: `GET`, `PUT` and `DELETE /api/v1/meals/{id}`. `PUT` sends the whole item list (422 for a bad list, or an ID of another meal's item); `DELETE` only marks the meal removed (204, also when repeated). A missing or removed meal is 404, except for repeating its removal.
+
 ## Spike
 **S-01: Sakuga effects** (after T-01, before any Sakuga control is used; PRD §10). Owner-approved: read `button.js` and `toggle.js`, including the embedded core; patch only vendored copies in this repo, leaving `~/refs/sakuga-vfx` unchanged. Check: no network calls; Off and Low; success-only save effect; effect budget, 0 frames at rest and hidden-tab cancel; reduced motion; canvas `aria-hidden`; contrast; React 19 wrappers; both phones and screen readers. Record each pass or fail and any patches. If Low or success-only effects cannot be done cleanly, report it and propose native controls.
 

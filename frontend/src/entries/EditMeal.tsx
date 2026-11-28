@@ -11,9 +11,10 @@ import {
 } from '../api'
 import { LoadError, Loading } from '../ui'
 import { useLoad } from '../useLoad'
+import type { DraftItem } from './draftMath'
 import ItemsForm from './ItemsForm'
 import RemoveMeal, { type Ask } from './RemoveMeal'
-import { filled, useItems, type DraftItem } from './useDraft'
+import { filled, useItems } from './useDraft'
 
 /** `move` says that the owner is still on this screen, so may be taken on. */
 export type OnChanged = (what: 'updated' | 'removed', move: boolean) => void
@@ -22,9 +23,10 @@ const isGone = (error: unknown) =>
   error instanceof ApiError && error.code === 'meal_not_found'
 
 function toDraft(item: SavedItem): DraftItem {
-  const draft = { ...item, quantity: trimDecimal(item.quantity) }
-  for (const value of VALUES) draft[value] = trimDecimal(item[value])
-  return draft
+  const loaded = { ...item, quantity: trimDecimal(item.quantity) }
+  for (const value of VALUES) loaded[value] = trimDecimal(item[value])
+  // Its values scale from what was loaded, not from each keystroke.
+  return { ...loaded, loaded }
 }
 
 export default function EditMeal({
@@ -120,7 +122,8 @@ function EditForm({ meal, onChanged }: { meal: Meal; onChanged: OnChanged }) {
         />
       </fieldset>
       <RemoveMeal
-        ask={ask === 'last-item' && list.items.length > 1 ? 'button' : ask}
+        ask={ask}
+        oneItem={list.items.length === 1}
         saving={list.saving}
         removing={removing}
         failed={removeFailed}

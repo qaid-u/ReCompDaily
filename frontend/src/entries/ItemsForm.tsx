@@ -1,8 +1,10 @@
 // The item fields shared by the Add and Edit screens.
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import type { ItemField } from '../api'
 import { VALUE_LABEL } from '../targets/labels'
 import { ErrorText } from '../ui'
+import { draftTotals, type DraftItem } from './draftMath'
+import { summary as totalsLine } from './summary'
 import { ITEM_FIELDS, MAX_ITEMS, type Draft } from './useDraft'
 
 const LABEL: Record<ItemField, string> = {
@@ -12,6 +14,11 @@ const LABEL: Record<ItemField, string> = {
   ...VALUE_LABEL,
 }
 const DECIMAL = (field: ItemField) => field !== 'name' && field !== 'unit'
+
+const scalingNote = (item: DraftItem) =>
+  item.unit.trim() === item.loaded?.unit
+    ? 'Changing the quantity scales the calories and macros. Typing one of them stops this.'
+    : 'The unit is different, so the calories and macros are as saved. Check them.'
 
 export default function ItemsForm({
   draft,
@@ -45,6 +52,9 @@ export default function ItemsForm({
         void draft.save()
       }}
     >
+      <p className="font-semibold">
+        Draft total: {totalsLine(draftTotals(items))}
+      </p>
       {items.map((item, index) => (
         <fieldset key={item.id} className="space-y-2">
           <legend className="font-semibold">Item {index + 1}</legend>
@@ -52,23 +62,30 @@ export default function ItemsForm({
             const id = `item-${item.id}-${field}`
             const error = failure?.fields[`${index}.${field}`]
             return (
-              <div key={field}>
-                <label htmlFor={id}>{LABEL[field]}</label>
-                <input
-                  id={id}
-                  className="field"
-                  inputMode={DECIMAL(field) ? 'decimal' : 'text'}
-                  autoComplete="off"
-                  readOnly={saving}
-                  value={item[field]}
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? `${id}-error` : undefined}
-                  onChange={(event) =>
-                    draft.change(index, field, event.target.value)
-                  }
-                />
-                {error && <ErrorText id={`${id}-error`}>{error}</ErrorText>}
-              </div>
+              <Fragment key={field}>
+                <div>
+                  <label htmlFor={id}>{LABEL[field]}</label>
+                  <input
+                    id={id}
+                    className="field"
+                    inputMode={DECIMAL(field) ? 'decimal' : 'text'}
+                    autoComplete="off"
+                    readOnly={saving}
+                    value={item[field]}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `${id}-error` : undefined}
+                    onChange={(event) =>
+                      draft.change(index, field, event.target.value)
+                    }
+                  />
+                  {error && <ErrorText id={`${id}-error`}>{error}</ErrorText>}
+                </div>
+                {field === 'unit' && item.loaded && (
+                  <p role="status" className="text-sm text-(--rc-text-muted)">
+                    {scalingNote(item)}
+                  </p>
+                )}
+              </Fragment>
             )
           })}
           {(items.length > 1 || onRemoveLast) && (
