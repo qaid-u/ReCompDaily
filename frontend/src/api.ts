@@ -77,12 +77,13 @@ export const ITEM_TEXT = ['name', 'quantity', 'unit'] as const
 export type ItemField = (typeof ITEM_TEXT)[number] | Value
 
 export type Item = Record<ItemField, string>
+export type SavedItem = Item & { id: string }
 export type Totals = Record<Value, string>
 export type Meal = {
   id: string
   logged_at: string
   local_date: string
-  items: Item[]
+  items: SavedItem[]
   totals: Totals
 }
 export type DayMeals = { date: string; meals: Meal[]; totals: Totals }
@@ -93,6 +94,14 @@ export const getDayMeals = (date: string) =>
 /** Sending the same ID and items again stores nothing new. */
 export const createMeal = (meal: { id: string; items: Partial<Item>[] }) =>
   request<Meal>('/meals', meal, 'POST')
+
+export const getMeal = (id: string) => request<Meal>(`/meals/${id}`)
+
+/** Replaces the entry's items with these, in this order. */
+export const editMeal = (
+  id: string,
+  items: (Partial<Item> & { id: string })[],
+) => request<Meal>(`/meals/${id}`, { items })
 
 /** "1910.00" becomes "1910" and "70.50" becomes "70.5", without using numbers. */
 export const trimDecimal = (value: string) =>

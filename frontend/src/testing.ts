@@ -20,7 +20,7 @@ export const problem = (
   code: string,
   ...fields: [string, string][]
 ): Reply => ({
-  status: code === 'meal_id_reused' ? 409 : 422,
+  status: { meal_id_reused: 409, meal_not_found: 404 }[code] ?? 422,
   body: {
     code,
     errors: fields.map(([field, message]) => ({ field, message })),

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export type Loaded<T> =
   { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: T }
 
-/** Pass a function declared outside the component, so that it never changes. */
+/** `load` must stay the same between renders, or every render loads again. */
 export function useLoad<T>(load: () => Promise<T>) {
   const [state, setState] = useState<Loaded<T>>({ status: 'loading' })
   const latest = useRef(0)
