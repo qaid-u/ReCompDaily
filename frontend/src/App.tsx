@@ -15,6 +15,7 @@ const EDIT = /^#edit\/([0-9a-f-]{36})$/
 const NOTICE = {
   saved: '✓ Meal saved',
   updated: '✓ Changes saved',
+  removed: '✓ Meal removed',
 }
 
 function onHashChange(changed: () => void) {
@@ -50,9 +51,9 @@ export default function App() {
         <EditMeal
           key={`${editing} ${written.filter((id) => id === editing).length}`}
           id={editing}
-          onSaved={(move) => {
+          onChanged={(what, move) => {
             if (move) window.location.hash = '#today'
-            finished('updated', editing)
+            finished(what, editing)
           }}
         />
       )

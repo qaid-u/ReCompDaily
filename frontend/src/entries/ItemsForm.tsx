@@ -16,9 +16,12 @@ const DECIMAL = (field: ItemField) => field !== 'name' && field !== 'unit'
 export default function ItemsForm({
   draft,
   saveLabel,
+  onRemoveLast,
 }: {
   draft: Draft
   saveLabel: string
+  /** Given for a saved entry: its last item cannot be removed on its own. */
+  onRemoveLast?: () => void
 }) {
   const { items, saving, failure } = draft
   const form = useRef<HTMLFormElement>(null)
@@ -68,12 +71,15 @@ export default function ItemsForm({
               </div>
             )
           })}
-          {items.length > 1 && (
+          {(items.length > 1 || onRemoveLast) && (
             <button
               type="button"
               className="button"
               disabled={saving}
-              onClick={() => draft.removeItem(index)}
+              onClick={() => {
+                if (items.length > 1) draft.removeItem(index)
+                else onRemoveLast?.()
+              }}
             >
               Remove item {index + 1}
             </button>

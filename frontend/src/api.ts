@@ -36,21 +36,22 @@ export class ApiError extends Error {
 async function request<T>(
   path: string,
   body?: unknown,
-  method = 'PUT',
+  method = body === undefined ? 'GET' : 'PUT',
 ): Promise<T> {
   let response: Response
   let data: unknown
   try {
     response = await fetch(`/api/v1${path}`, {
+      method,
       cache: 'no-store',
       signal: AbortSignal.timeout(20_000),
       ...(body !== undefined && {
-        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       }),
     })
-    data = await response.json()
+    // A removal is answered with no content.
+    data = response.status === 204 ? undefined : await response.json()
   } catch {
     throw new ApiError('unreachable')
   }
@@ -102,6 +103,10 @@ export const editMeal = (
   id: string,
   items: (Partial<Item> & { id: string })[],
 ) => request<Meal>(`/meals/${id}`, { items })
+
+/** Hides the entry; the backend keeps it. Removing it again is harmless. */
+export const removeMeal = (id: string) =>
+  request<void>(`/meals/${id}`, undefined, 'DELETE')
 
 /** "1910.00" becomes "1910" and "70.50" becomes "70.5", without using numbers. */
 export const trimDecimal = (value: string) =>
