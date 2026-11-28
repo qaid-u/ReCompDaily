@@ -296,7 +296,7 @@ Main risk of A: those content terms may conflict with limiting third-party use. 
 ## §8 Threat model (APPROVED WITH CHECKS)
 Same conditions as §7. Tests are planned, not run.
 
-**Current state (2026-11-26):** sign-in is deferred, so TH-02 is **not mitigated**: anyone who can reach the app can use it. For now it must run only locally with fake data; writes from other websites are refused by the `Origin` check.
+**Current state (2026-11-26):** sign-in is deferred, so TH-02 is **not mitigated**: anyone who can reach the app can use it. For now it must run only with fake data, locally or in the private Vercel deployment where Vercel Authentication covers every address (owner, 2026-11-28; see TASKS.md); writes from other websites are refused by the `Origin` check.
 
 No template was supplied; these five questions are my proposal [CONFIRM].
 

@@ -71,13 +71,42 @@ uv run --directory backend alembic upgrade head
 
 Free projects may be paused after 7 days of low activity and have no backups to download.
 
+## Private deployment
+The app is deployed to the Vercel project `recompdaily`: https://recompdaily.vercel.app. **Every address asks for your Vercel login** (Settings → Deployment Protection → Vercel Authentication → All Deployments). That is the only thing keeping others out, so never turn it off, and don't create shareable links or bypass secrets. Use fake data only. Saves work only from that exact address (`APP_ORIGIN`).
+
+Until the database is connected, screens that load data show "Could not load". Do these steps yourself, and never paste the database password into a chat:
+
+1. In Supabase, turn the Data API off, then copy both pooler strings (see [Supabase](#supabase)), each with `?sslmode=require`.
+2. In a terminal in the project folder, create the tables with the **session pooler** string (port 5432):
+
+```powershell
+$env:DATABASE_URL = Read-Host "Session pooler string"
+```
+
+```powershell
+uv run --directory backend alembic upgrade head
+```
+
+```powershell
+Remove-Item Env:DATABASE_URL
+```
+
+3. In Vercel, open `recompdaily` → Settings → Environment Variables. Add `DATABASE_URL` for Production with the **transaction pooler** string (port 6543), marked Sensitive.
+4. Apply it with a new deployment:
+
+```powershell
+vercel redeploy https://recompdaily.vercel.app --scope qaid-uqail
+```
+
+**Releasing a new version** is manual: the project is not linked to GitHub. Run any new migration first (step 2). Deploy a clean copy of a commit so that no local file is uploaded; `.vercelignore` is a second guard.
+
 ## Your copy of the records
 **Settings → Prepare export** makes one JSON file: every meal and item (removed ones too), the target history and the day types. It is not encrypted, so keep it private. The app cannot import or restore it, so it is not a database backup. Encrypted database dumps and a restore test are not set up yet (task B-01 in [docs/TASKS.md](docs/TASKS.md)) and are needed before real data.
 
 ## No sign-in
 Sign-in was removed on 2026-11-26 while the rest of the app is built. **Anyone who can reach the app can use all of it**, which will include reading and changing your records and using your AI quota. Until sign-in returns:
 
-- Do not deploy it, and do not expose the dev servers to your network or through a tunnel (for example, no `--host`).
+- Deploy only as described under [Private deployment](#private-deployment), and do not expose the dev servers to your network or through a tunnel (for example, no `--host`).
 - Use fake data only.
 
 Writes are still refused unless they come from `APP_ORIGIN`, so another website open in your browser cannot make them. This is not access control: any program can send that header. Open the app at the exact `APP_ORIGIN` address (`localhost`, not `127.0.0.1`).
