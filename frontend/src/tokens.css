@@ -13,4 +13,16 @@
   --rc-warning: #854d0e;
   --rc-danger: #b42318;
   --rc-focus: #1d1a4a;
+
+  /* The Sakuga controls take their colours from these. Its effects canvas keeps
+     its own palette. */
+  --sk-card: var(--rc-surface);
+  --sk-ink: var(--rc-text);
+  --sk-dim: var(--rc-text-muted);
+  --sk-soft: var(--rc-accent);
+  --sk-pri: var(--rc-accent);
+  --sk-pri-ink: var(--rc-text);
+  --sk-on-pri: var(--rc-text);
+  --sk-fill: var(--rc-accent);
+  --sk-acc: var(--rc-text);
 }

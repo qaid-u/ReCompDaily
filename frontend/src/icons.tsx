@@ -5,6 +5,8 @@ const PATHS = {
   settings:
     'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
   plus: 'M12 5v14M5 12h14',
+  history: 'M4 5v5h5M5 10a8 8 0 1 1 1 7M12 7v5l3 2',
+  weight: 'M3 6h18v14H3zM8 11a4 4 0 0 1 8 0M12 11l2-2',
   edit: 'M4 20l4-1 11-11-3-3L5 16zM14 7l3 3',
   flame:
     'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 2-2 2-5 1-9z',

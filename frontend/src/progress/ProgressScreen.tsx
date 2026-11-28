@@ -50,6 +50,7 @@ export default function ProgressScreen() {
       )}
 
       <h2 className="mt-6 text-xl">How it works</h2>
+      <p className="text-sm">Meal star ratings earn no XP.</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         <li>20 XP for each day with a meal logged. Extra meals add none.</li>
         <li>

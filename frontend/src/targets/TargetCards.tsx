@@ -6,62 +6,70 @@ import {
   type Amounts,
   type Comparison,
   type Totals,
+  type Value,
 } from '../api'
 import { VALUE_LABEL } from './labels'
 
-export default function TargetCards({
-  eaten,
-  target,
-  comparison,
-}: {
+type Props = {
   eaten: Totals
   target: Amounts
   comparison: Comparison | null
-}) {
+}
+
+/** Calories first and large; the three macros share one card, to fit a phone. */
+export default function TargetCards(props: Props) {
   return (
-    <div className="mt-3 grid gap-3">
-      {VALUES.map((value) => {
-        const unit = value === 'kcal' ? 'kcal' : 'g'
-        const goal = target[value] ?? ''
-        const compared = comparison?.values[value]
-        // Never a bar or a difference for other numbers than the ones shown.
-        const match =
-          compared?.eaten === eaten[value] && compared.target === goal
-            ? compared
-            : null
-        return (
-          <section
-            key={value}
-            aria-label={VALUE_LABEL[value]}
-            className={value === 'kcal' ? 'hero-card' : 'card'}
-          >
-            <h3>{VALUE_LABEL[value]}</h3>
-            <p className="flex flex-wrap items-baseline justify-between gap-x-2">
-              <strong
-                className={`tabular-nums ${value === 'kcal' ? 'text-[32px]' : 'text-2xl'}`}
-              >
-                {trimDecimal(eaten[value])}
-              </strong>
-              <span>
-                of <span className="font-extrabold">{trimDecimal(goal)}</span>{' '}
-                {unit}
-              </span>
-            </p>
-            {match && (
-              <>
-                <div className="meter mt-1" aria-hidden="true">
-                  <span style={{ width: `${match.percent}%` }} />
-                </div>
-                <p className="mt-1 font-semibold">
-                  {match.status === 'on_target'
-                    ? 'On target'
-                    : `${trimDecimal(match.difference)} ${unit} ${match.status}`}
-                </p>
-              </>
-            )}
-          </section>
-        )
-      })}
+    <div className="mt-2 grid gap-3">
+      <Meter {...props} value="kcal" />
+      <div className="card divide-y-2 divide-(--rc-surface-alt) py-1">
+        {VALUES.filter((value) => value !== 'kcal').map((value) => (
+          <Meter key={value} {...props} value={value} />
+        ))}
+      </div>
     </div>
+  )
+}
+
+function Meter({ eaten, target, comparison, value }: Props & { value: Value }) {
+  const big = value === 'kcal'
+  const unit = big ? 'kcal' : 'g'
+  const goal = target[value] ?? ''
+  const compared = comparison?.values[value]
+  // Never a bar or a difference for other numbers than the ones shown.
+  const match =
+    compared?.eaten === eaten[value] && compared.target === goal
+      ? compared
+      : null
+  return (
+    <section
+      aria-label={VALUE_LABEL[value]}
+      className={big ? 'hero-card' : 'py-2'}
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <h3>{VALUE_LABEL[value]}</h3>
+        {match && (
+          <p className="text-sm font-bold">
+            {match.status === 'on_target'
+              ? 'On target'
+              : `${trimDecimal(match.difference)} ${unit} ${match.status}`}
+          </p>
+        )}
+      </div>
+      <p className="flex flex-wrap items-baseline gap-x-1.5">
+        <strong
+          className={`tabular-nums ${big ? 'text-[40px] leading-tight' : 'text-xl'}`}
+        >
+          {trimDecimal(eaten[value])}
+        </strong>
+        <span className="text-(--rc-text-muted)">
+          of <span className="font-extrabold">{trimDecimal(goal)}</span> {unit}
+        </span>
+      </p>
+      {match && (
+        <div className={`meter ${big ? 'mt-1' : 'h-3!'}`} aria-hidden="true">
+          <span style={{ width: `${match.percent}%` }} />
+        </div>
+      )}
+    </section>
   )
 }

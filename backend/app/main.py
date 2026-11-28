@@ -8,6 +8,7 @@ from app.export.routes import register_export_routes
 from app.guard import RequestGuard
 from app.progress.routes import register_progress_routes
 from app.targets.routes import register_target_routes
+from app.weight.routes import register_weight_routes
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -33,6 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_entry_routes(app, database)
     register_export_routes(app, database)
     register_progress_routes(app, database)
+    register_weight_routes(app, database)
 
     # Added last, so it is outermost and runs before anything else.
     app.add_middleware(RequestGuard, settings=settings)

@@ -32,6 +32,9 @@ No template was available; replace this proposed list with the template's.
 | ☐ | G-01 | **Design and game progress** (owner, 2026-11-28; added out of order): the Figma design on the built screens, plus streak, XP, levels and badges worked out from stored records. | FR-021; US-011 (AC-040–042) | T-06 |
 
 **G-01 (2026-11-28):** built as one task, over the ~400-line limit. Owner-approved: streak, XP and levels, badges; rewards for logging and for all four values within the FR-021 ranges; no migration; built screens only; the Nunito font package. The progress comparison on Today also covers the remainder-or-excess part of FR-008; T-07 stays unticked until it is checked against AC-014–016. API: `GET /api/v1/progress`. No new record type, so the export is unchanged. Not tried on a phone or with a screen reader.
+| ☐ | G-02 | **Sakuga controls, phone polish and daily-use features** (owner, 2026-11-28; added out of order): the eleven controls, loading bars, offline notice, history, weight log, meal rating and repeat. | FR-004, FR-017, FR-018, FR-022, FR-023; parts of FR-020 | G-01 |
+
+**G-02 (2026-11-28):** built as one task, far over the ~400-line limit. Owner-approved: the Sakuga files; past days, repeat, weight log (with FR-018 as now written) and meal rating; migration `0007` (`weight_log`, `meal.rating`) for local use; the loading bar at app start. API: `GET /api/v1/weights`, `PUT /api/v1/weights/{date}`, `PUT /api/v1/meals/{id}/rating`; the export is now version 2. **Parts of T-12 and T-13:** adding a meal to a past day is not built, and AC-029 to AC-033 were not checked one by one, so both stay unticked. T-14's offline notice is built; installing was not tried. `0007` has not been applied to Supabase.
 
 **T-02 deferred (owner, 2026-11-26):** the sign-in code was deleted so the rest of the app can be built first. The last version (Google Authenticator codes) is in commit `e3b0193` on branch `t-02-google-sign-in`. Meanwhile:
 - Later tasks no longer wait for T-02. Their unauthenticated checks (the `(U)` ACs) and the Definition of Done's "unauthenticated cases" are deferred with it, and are not met.
@@ -60,5 +63,13 @@ API: `GET /api/v1/export`.
 
 ## Spike
 **S-01: Sakuga effects** (after T-01, before any Sakuga control is used; PRD §10). Owner-approved: read `button.js` and `toggle.js`, including the embedded core; patch only vendored copies in this repo, leaving `~/refs/sakuga-vfx` unchanged. Check: no network calls; Off and Low; success-only save effect; effect budget, 0 frames at rest and hidden-tab cancel; reduced motion; canvas `aria-hidden`; contrast; React 19 wrappers; both phones and screen readers. Record each pass or fail and any patches. If Low or success-only effects cannot be done cleanly, report it and propose native controls.
+
+**S-01 results (2026-11-28).** Reviewed: the shared core and the code of all eleven controls; the served files equal commit `c3dabb1`. Checked in the Claude desktop app's built-in browser at phone sizes, **not on a real phone, with a screen reader, by real touch, or frame by frame**.
+- **Pass:** no network calls, storage or `eval` found; no outside requests seen; effects canvas is `aria-hidden`; works with React 19 through typed wrappers; no sideways scroll at 320 and 375 after the fix below; check lands only after a confirmed save (stand-in test).
+- **Needed a page-layout fix:** each button's back canvas reaches 160 px past it, which widened the page to 534 px on a 390 px screen and pushed the bottom bar off it. `#root { overflow: clip }` contains it.
+- **Fail:** the shared clock asks for a frame every refresh while any control is on screen, so "0 frames at rest" is not met (battery use not measured). The primary button's burst plays on press, also when the save then fails. The canvas colours (including pink accents) and Japanese lettering do not follow the app's CSS colours.
+- **Accessibility gaps:** the Sakuga text field cannot expose "invalid" or an error description from inside, so it is used only for item names; radio, slider and field errors are shown beside them. It has no decimal keypad or read-only state.
+- **Not checked:** reduced motion in a real browser, keyboard use of each control, contrast of every drawn state, the Low effects level (not built).
+- **Layout overrides (effects untouched):** the switch's large margin and the tooltip's top margin were reduced; navy is used for selected radio dots and stars.
 
 **Backup:** from T-06, download an export before relying on real records; it is manual and has no restore/import. Any later task that adds a record type must add it to the export. AC-034 is fully met once all record types are covered.

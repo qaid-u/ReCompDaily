@@ -18,8 +18,12 @@ from tests.helpers import ORIGIN
 from tests.test_entries_api import EGG, RICE, TODAY, added, meal
 from tests.test_targets_calculation import A
 
-EXPORTED = {"meal": "id", "meal_item": "id", "target_set": "effective_from"} | {
-    "day_setting": "local_date"
+EXPORTED = {
+    "meal": "id",
+    "meal_item": "id",
+    "target_set": "effective_from",
+    "day_setting": "local_date",
+    "weight_log": "local_date",
 }
 # Left over from sign-in. It is not a record of the owner's, and holds secrets.
 NOT_EXPORTED = {"owner", "auth_session"}
@@ -32,7 +36,10 @@ def client(settings: Settings, database: Database) -> TestClient:
 
 @pytest.fixture
 def records(client: TestClient) -> None:
-    """Targets, a day type, and meals of which one item and one whole meal were removed."""
+    """Targets, a day type, two weights saved newest first, and two meals.
+
+    One item and one whole meal were removed. The removed meal was rated first.
+    """
     overrides = {"rest": {"protein_g": "140.5"}}
     client.put("/api/v1/targets", json={"inputs": A, "overrides": overrides})
     client.put(f"/api/v1/days/{TODAY}/day-type", json={"day_type": "gym"})
@@ -40,6 +47,9 @@ def records(client: TestClient) -> None:
     edited = client.post("/api/v1/meals", json=meal(named, EGG)).json()
     client.put(f"/api/v1/meals/{edited['id']}", json={"items": [edited["items"][0], added(RICE)]})
     removed = client.post("/api/v1/meals", json=meal(EGG)).json()
+    client.put(f"/api/v1/meals/{removed['id']}/rating", json={"rating": 4})
+    for day, weight_kg in ((TODAY, "70.4"), (date(2026, 1, 1), "500")):
+        client.put(f"/api/v1/weights/{day}", json={"weight_kg": weight_kg})
     client.delete(f"/api/v1/meals/{removed['id']}")
 
 
@@ -50,6 +60,7 @@ def rows_by_table(document: Any) -> dict[str, list[dict[str, Any]]]:
         "meal_item": [item for entry in document["meals"] for item in entry["items"]],
         "target_set": document["target_sets"],
         "day_setting": document["day_settings"],
+        "weight_log": document["weights"],
     }
 
 
@@ -107,6 +118,7 @@ def test_every_stored_row_and_column_is_in_the_export(
         "meal_items": 4,
         "target_sets": 1,
         "day_settings": 1,
+        "weights": 2,
     }
 
 
@@ -118,6 +130,12 @@ def test_removed_records_and_overrides_are_included(client: TestClient, records:
     assert [item["name"] for item in items if item["deleted_at"]] == ["Egg"]
     assert document["target_sets"][0]["rest_override_protein_g"] == "140.50"
     assert 'Nasi 饭 "=1+1"' in [item["name"] for item in items]
+    # An unrated meal says so; a removed meal keeps its rating.
+    assert [meal_["rating"] for meal_ in document["meals"]] == [None, 4]
+    assert document["weights"] == [
+        {"local_date": "2026-01-01", "weight_kg": "500.00"},
+        {"local_date": str(TODAY), "weight_kg": "70.40"},
+    ]
 
 
 def test_the_file_describes_itself_and_is_a_download(client: TestClient) -> None:
@@ -125,12 +143,11 @@ def test_the_file_describes_itself_and_is_a_download(client: TestClient) -> None
 
     document = response.json()
     exported_at = datetime.fromisoformat(document["exported_at"])
-    assert (document["format"], document["version"]) == ("recomp-export", 1)
+    assert (document["format"], document["version"]) == ("recomp-export", 2)
     assert document["time_zone"] == "Asia/Kuala_Lumpur"
-    assert document["counts"] == dict.fromkeys(
-        ("meals", "meal_items", "target_sets", "day_settings"), 0
-    )
-    assert (document["meals"], document["target_sets"], document["day_settings"]) == ([], [], [])
+    lists = ("meals", "target_sets", "day_settings", "weights")
+    assert document["counts"] == dict.fromkeys((*lists, "meal_items"), 0)
+    assert [document[name] for name in lists] == [[], [], [], []]
     assert response.headers["content-type"] == "application/json"
     assert response.headers["content-disposition"] == (
         f'attachment; filename="recomp-export-{exported_at.date()}.json"'
@@ -148,15 +165,17 @@ def test_a_save_made_during_the_export_is_in_none_of_it(
         # The meals have been read. Another request now stores something in each part.
         client.post("/api/v1/meals", json=meal(RICE))
         client.put(f"/api/v1/days/{date(2026, 1, 1)}/day-type", json={"day_type": "gym"})
+        client.put(f"/api/v1/weights/{date(2026, 1, 2)}", json={"weight_kg": "70"})
         return read_targets(db)
 
     monkeypatch.setattr(targets, "all_records", save_then_read)
     during = client.get("/api/v1/export").json()
     monkeypatch.undo()
 
-    assert (during["counts"]["meals"], during["counts"]["day_settings"]) == (2, 1)
+    parts = ("meals", "day_settings", "weights")
+    assert [during["counts"][part] for part in parts] == [2, 1, 2]
     after = client.get("/api/v1/export").json()["counts"]
-    assert (after["meals"], after["day_settings"]) == (3, 2)
+    assert [after[part] for part in parts] == [3, 2, 3]
 
 
 def test_the_export_cannot_write(

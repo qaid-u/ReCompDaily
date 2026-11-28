@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import {
   ApiError,
   DAY_TYPES,
@@ -7,8 +7,13 @@ import {
   trimDecimal,
   type Target,
 } from '../api'
+import Button, { ImplicitSubmit, type ButtonElement } from '../effects/Button'
+import { Checkbox, RadioGroup, Slider } from '../effects/choices'
+import { useSakuga } from '../effects/loader'
+import { useOnline } from '../online'
 import { ErrorText } from '../ui'
 import {
+  GROUPS,
   INPUT_FIELDS,
   initialValues,
   overrideName,
@@ -36,6 +41,11 @@ function toFailure(error: unknown, values: Record<string, string>): Failure {
   return placed
 }
 
+const hasOverride = (values: Record<string, string>) =>
+  DAY_TYPES.some((day) =>
+    VALUES.some((value) => values[overrideName(day, value)] !== ''),
+  )
+
 export default function TargetsForm({ initial }: { initial: Target | null }) {
   const [target, setTarget] = useState(initial)
   const [values, setValues] = useState(() => initialValues(initial))
@@ -44,6 +54,13 @@ export default function TargetsForm({ initial }: { initial: Target | null }) {
   const [failure, setFailure] = useState<Failure | null>(null)
   const form = useRef<HTMLFormElement>(null)
   const summary = useRef<HTMLDivElement>(null)
+  const submitButton = useRef<ButtonElement>(null)
+  const online = useOnline()
+  const sakugaRadio = useSakuga('radio')
+  const sakugaSlider = useSakuga('slider')
+  const [showOverrides, setShowOverrides] = useState(() =>
+    hasOverride(initialValues(initial)),
+  )
 
   useEffect(() => {
     if (!failure) return
@@ -64,7 +81,7 @@ export default function TargetsForm({ initial }: { initial: Target | null }) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (saving) return
+    if (saving || !online) return
     setSaving(true)
     setSaved(false)
     setFailure(null)
@@ -73,9 +90,15 @@ export default function TargetsForm({ initial }: { initial: Target | null }) {
       setTarget(result)
       setValues(initialValues(result))
       setSaved(true)
+      submitButton.current?.done?.() // only after a confirmed save
     } catch (error) {
       // What was typed stays. A failed save is never retried by itself.
-      setFailure(toFailure(error, values))
+      const found = toFailure(error, values)
+      // A marked override must be on screen to take the focus.
+      if (Object.keys(found.fields).some((name) => name.includes('.'))) {
+        setShowOverrides(true)
+      }
+      setFailure(found)
     } finally {
       setSaving(false)
     }
@@ -93,7 +116,7 @@ export default function TargetsForm({ initial }: { initial: Target | null }) {
       )}
 
       <form ref={form} onSubmit={submit} noValidate className="mt-6 space-y-4">
-        <h3 className="font-semibold">Your inputs</h3>
+        <ImplicitSubmit disabled={saving || !online} />
         {INPUT_FIELDS.map((field) => {
           const error = failure?.fields[field.name]
           const hintId = `${field.name}-hint`
@@ -118,118 +141,163 @@ export default function TargetsForm({ initial }: { initial: Target | null }) {
             </>
           )
 
-          if (field.kind === 'radio') {
+          const heading = GROUPS[field.name] && (
+            <h3 className="pt-4 text-lg">{GROUPS[field.name]}</h3>
+          )
+          const slider = sakugaSlider && field.name === 'fat_loss_rate_pct'
+          // With animations on, every choice is shown at once as a radio group.
+          const radios =
+            field.kind === 'radio' || (field.kind === 'select' && sakugaRadio)
+
+          if (slider || (radios && 'options' in field)) {
             return (
-              <fieldset key={field.name}>
-                <legend>{field.label}</legend>
-                <div className="flex gap-6">
-                  {field.options.map(([value, label]) => (
-                    <label key={value} className="flex min-h-11 gap-2 py-2">
-                      <input
-                        {...shared}
-                        type="radio"
-                        value={value}
-                        checked={values[field.name] === value}
-                        onChange={() => change(field.name, value)}
+              <Fragment key={field.name}>
+                {heading}
+                <fieldset
+                  tabIndex={-1}
+                  aria-invalid={shared['aria-invalid']}
+                  aria-describedby={shared['aria-describedby']}
+                >
+                  <legend className="font-semibold">{field.label}</legend>
+                  {slider ? (
+                    <Slider
+                      id={field.name}
+                      label={field.label}
+                      min={0}
+                      max={0.75}
+                      step={0.25}
+                      unit="%"
+                      value={values[field.name]}
+                      disabled={saving}
+                      onChange={(value) => change(field.name, value)}
+                    />
+                  ) : (
+                    'options' in field && (
+                      <RadioGroup
+                        label={field.label}
+                        name={field.name}
+                        options={field.options}
+                        value={values[field.name]}
+                        disabled={saving}
+                        onChange={(value) => change(field.name, value)}
                       />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-                {help}
-              </fieldset>
+                    )
+                  )}
+                  {help}
+                </fieldset>
+              </Fragment>
             )
           }
           return (
-            <div key={field.name}>
-              <label htmlFor={field.name}>{field.label}</label>
-              {field.kind === 'select' ? (
-                <select
-                  {...shared}
-                  id={field.name}
-                  className="field"
-                  value={values[field.name]}
-                  onChange={(event) => change(field.name, event.target.value)}
-                >
-                  <option value="">Choose…</option>
-                  {field.options.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  {...shared}
-                  id={field.name}
-                  className="field"
-                  inputMode={field.kind}
-                  autoComplete="off"
-                  value={values[field.name]}
-                  onChange={(event) => change(field.name, event.target.value)}
-                />
-              )}
-              {help}
-            </div>
+            <Fragment key={field.name}>
+              {heading}
+              <div>
+                <label htmlFor={field.name}>{field.label}</label>
+                {field.kind === 'select' ? (
+                  <select
+                    {...shared}
+                    id={field.name}
+                    className="field"
+                    value={values[field.name]}
+                    onChange={(event) => change(field.name, event.target.value)}
+                  >
+                    <option value="">Choose…</option>
+                    {field.options.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    {...shared}
+                    id={field.name}
+                    className="field"
+                    inputMode={
+                      field.kind === 'decimal' || field.kind === 'numeric'
+                        ? field.kind
+                        : undefined
+                    }
+                    autoComplete="off"
+                    value={values[field.name]}
+                    onChange={(event) => change(field.name, event.target.value)}
+                  />
+                )}
+                {help}
+              </div>
+            </Fragment>
           )
         })}
 
-        <h3 className="pt-2 font-semibold">Overrides (optional)</h3>
-        <p className="text-sm text-(--rc-text-muted)">
-          A value here replaces the calculated one. Leave it empty, or press
-          Reset, to use the calculated value. Changes apply when you save.
-        </p>
-        {DAY_TYPES.map((day) => (
-          <fieldset key={day}>
-            <legend className="font-semibold">{DAY_LABEL[day]} day</legend>
-            {VALUES.map((value) => {
-              const name = overrideName(day, value)
-              const label = `${DAY_LABEL[day]} day ${VALUE_LABEL[value]}`
-              const error = failure?.fields[name]
-              const calculated = target?.calculated?.[day][value]
-              return (
-                <div key={value} className="mt-2">
-                  <label htmlFor={name}>{VALUE_LABEL[value]}</label>
-                  <div className="flex gap-2">
-                    <input
-                      id={name}
-                      aria-label={`${label} override`}
-                      aria-invalid={error ? true : undefined}
-                      aria-describedby={describedBy(
-                        !!calculated && `${name}-calculated`,
-                        !!error && `${name}-error`,
-                      )}
-                      className="field"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      readOnly={saving}
-                      value={values[name]}
-                      onChange={(event) => change(name, event.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="button"
-                      aria-label={`Reset ${label}`}
-                      disabled={saving || !values[name]}
-                      onClick={() => change(name, '')}
-                    >
-                      Reset
-                    </button>
+        <div className="pt-4">
+          <Checkbox checked={showOverrides} onChange={setShowOverrides}>
+            Set my own targets
+          </Checkbox>
+        </div>
+        {!showOverrides && hasOverride(values) && (
+          <p className="text-sm">
+            Your own targets are hidden but still apply.
+          </p>
+        )}
+        <div hidden={!showOverrides} className="space-y-4">
+          <p className="text-sm text-(--rc-text-muted)">
+            A value here replaces the calculated one. Leave it empty, or press
+            Reset, to use the calculated value. Changes apply when you save.
+          </p>
+          {DAY_TYPES.map((day) => (
+            <fieldset key={day}>
+              <legend className="font-semibold">{DAY_LABEL[day]} day</legend>
+              {VALUES.map((value) => {
+                const name = overrideName(day, value)
+                const label = `${DAY_LABEL[day]} day ${VALUE_LABEL[value]}`
+                const error = failure?.fields[name]
+                const calculated = target?.calculated?.[day][value]
+                return (
+                  <div key={value} className="mt-2">
+                    <label htmlFor={name}>{VALUE_LABEL[value]}</label>
+                    <div className="flex gap-2">
+                      <input
+                        id={name}
+                        aria-label={`${label} override`}
+                        aria-invalid={error ? true : undefined}
+                        aria-describedby={describedBy(
+                          !!calculated && `${name}-calculated`,
+                          !!error && `${name}-error`,
+                        )}
+                        className="field"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        readOnly={saving}
+                        value={values[name]}
+                        onChange={(event) => change(name, event.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="button"
+                        aria-label={`Reset ${label}`}
+                        disabled={saving || !values[name]}
+                        onClick={() => change(name, '')}
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    {calculated && (
+                      <p
+                        id={`${name}-calculated`}
+                        className="text-sm text-(--rc-text-muted)"
+                      >
+                        Last calculated: {trimDecimal(calculated)}
+                      </p>
+                    )}
+                    {error && (
+                      <ErrorText id={`${name}-error`}>{error}</ErrorText>
+                    )}
                   </div>
-                  {calculated && (
-                    <p
-                      id={`${name}-calculated`}
-                      className="text-sm text-(--rc-text-muted)"
-                    >
-                      Last calculated: {trimDecimal(calculated)}
-                    </p>
-                  )}
-                  {error && <ErrorText id={`${name}-error`}>{error}</ErrorText>}
-                </div>
-              )
-            })}
-          </fieldset>
-        ))}
+                )
+              })}
+            </fieldset>
+          ))}
+        </div>
 
         {failure && (
           <div ref={summary} role="alert" tabIndex={-1}>
@@ -242,13 +310,16 @@ export default function TargetsForm({ initial }: { initial: Target | null }) {
             )}
           </div>
         )}
-        <button
-          type="submit"
-          className="button button-primary w-full"
-          disabled={saving}
-        >
-          {saving ? 'Saving…' : 'Save targets'}
-        </button>
+        <div className="save-bar">
+          <Button
+            ref={submitButton}
+            variant="primary"
+            type="submit"
+            disabled={saving || !online}
+          >
+            {saving ? 'Saving…' : 'Save targets'}
+          </Button>
+        </div>
         <p role="status" className="min-h-6 text-(--rc-success)">
           {saved && '✓ Saved. These targets apply from today.'}
         </p>

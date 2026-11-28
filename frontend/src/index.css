@@ -31,7 +31,18 @@
   /* Keeps a focused control from ending up behind the bottom navigation, or behind
      the notice of an unconfirmed save at the top. */
   html {
-    scroll-padding-block: 6rem;
+    scroll-padding-block: 6rem 11rem;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  /* No wait for a double tap, which would make taps feel late. */
+  a,
+  button,
+  input,
+  select,
+  label {
+    touch-action: manipulation;
   }
 }
 
@@ -87,10 +98,155 @@
     transition: width 0.22s ease-out;
   }
   .nav-link {
-    @apply flex min-h-14 flex-1 flex-col items-center justify-center rounded-full text-sm;
+    @apply flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center rounded-2xl text-xs;
+  }
+  /* Adding a meal is the main action, so it sits in the middle, under the thumb. */
+  .nav-add > span {
+    @apply grid h-9 w-14 place-items-center rounded-full border-2 border-(--rc-border) bg-(--rc-surface);
+    box-shadow: 3px 3px 0 var(--rc-accent);
+  }
+  .nav-link:active {
+    transform: scale(0.94);
+  }
+  .nav-link {
+    transition: transform 0.12s ease-out;
   }
   .nav-link[aria-current='page'] {
     @apply bg-(--rc-accent) font-extrabold;
+  }
+}
+
+/* A Sakuga button keeps a drawing layer 160px past each of its edges. Unclipped,
+   that widens the page on a phone and pushes the bottom bar off the screen. `clip`
+   makes no scroll box, so sticky and fixed elements still work. */
+#root {
+  overflow: clip;
+  min-height: 100dvh;
+}
+
+/* A row to swipe sideways. It must not drag the page along at its ends. */
+.swipe-row {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+/* A short fade as screens change. Opacity only, so nothing fixed or sticky moves. */
+.screen-in {
+  animation: screen-in 0.16s ease-out;
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The Save button stays within thumb reach above the bottom bar. */
+.save-bar {
+  position: sticky;
+  bottom: calc(4.6rem + env(safe-area-inset-bottom));
+  z-index: 5;
+  margin-inline: -1rem;
+  padding: 0.5rem 1rem;
+  border-top: 2px solid var(--rc-accent);
+  background: var(--rc-surface);
+}
+/* While typing on a touch screen, the keyboard takes the room: the bottom bar
+   steps aside so that it never covers the field. */
+@media (pointer: coarse) {
+  body:has(
+      input:not([type='radio'], [type='checkbox'], [type='range']):focus,
+      sakuga-input:focus
+    )
+    .bottom-nav {
+    display: none;
+  }
+  body:has(
+      input:not([type='radio'], [type='checkbox'], [type='range']):focus,
+      sakuga-input:focus
+    )
+    .save-bar {
+    bottom: 0;
+  }
+}
+/* Too little height to pin anything: the keyboard on a small phone. */
+@media (max-height: 460px) {
+  .save-bar {
+    position: static;
+  }
+}
+
+/* Page layout around the Sakuga controls. Their effects are left as they are. */
+sakuga-button.sk-block {
+  display: block;
+  padding-right: 6px;
+  padding-bottom: 7px;
+}
+sakuga-button.sk-block::part(button) {
+  width: 100%;
+  min-height: 52px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+.sk-wide {
+  --sk-slider-width: 100%;
+  --sk-input-width: calc(100% - 6px);
+}
+/* A selected dot or star in navy: lavender on white is too faint to read. */
+sakuga-radio,
+sakuga-rating {
+  --sk-pri: var(--rc-text);
+}
+sakuga-radio::part(group) {
+  gap: 2px;
+}
+sakuga-radio::part(option) {
+  min-height: 44px;
+}
+sakuga-input[aria-invalid='true'] {
+  --sk-ink: var(--rc-danger);
+}
+sakuga-toggle {
+  flex: none;
+  margin: 4px 0;
+}
+sakuga-tooltip {
+  margin-top: 0;
+}
+.app-toast {
+  position: fixed;
+  left: 16px;
+  bottom: calc(6rem + env(safe-area-inset-bottom));
+  z-index: 15;
+  pointer-events: none;
+}
+.app-toast::part(toast) {
+  pointer-events: auto;
+}
+
+/* A thin bar while any request runs. It adds no waiting time. */
+.busy-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  height: 6px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.busy-bar::after {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--rc-primary);
+  animation: busy 0.9s ease-in-out infinite;
+}
+@keyframes busy {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
   }
 }
 

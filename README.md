@@ -1,6 +1,6 @@
 # ReComp
 
-Personal food-logging PWA. So far you can set daily targets, mark a day as gym or rest, type in meals, see, edit and remove today's, follow your streak, level and badges, and download your records. AI estimates are not built yet. **It has no sign-in: run it only on your own computer, with fake data** (see [No sign-in](#no-sign-in)). Use fake data only until the terms checks in [docs/TASKS.md](docs/TASKS.md) (T-01) pass.
+Personal food-logging PWA. So far you can set daily targets, mark a day as gym or rest, type in meals, see, edit, repeat, rate and remove them, look back at past days, log your weight, follow your streak, level and badges, and download your records. AI estimates are not built yet. **It has no sign-in: run it only on your own computer, with fake data** (see [No sign-in](#no-sign-in)). Use fake data only until the terms checks in [docs/TASKS.md](docs/TASKS.md) (T-01) pass.
 
 ## Prerequisites
 - Node.js 24 and npm
@@ -52,6 +52,9 @@ npm --prefix frontend run preview
 ```
 
 `preview` is at http://localhost:4173 and also proxies `/api` to a running backend. Service worker registration failed in the Claude desktop app's built-in browser but worked in headless Chrome. Installing on a phone needs HTTPS, which comes with deployment.
+
+## Animations
+The animated controls are [Sakuga VFX](https://github.com/finktheartist/sakuga-vfx) (MIT, commit `c3dabb1`), kept unchanged in `frontend/public/sakuga/` with their licence. Do not edit them; style them with `--sk-*` variables and page layout only. Settings → App turns them off.
 
 ## Supabase
 The hosted database is Supabase, used only as Postgres ([ADR-0002](docs/adr/0002-database-hosting.md)). Local work and tests can keep using a local PostgreSQL. **Never point `TEST_DATABASE_URL` at Supabase: tests delete rows.** Connecting this app to Supabase has not been tried yet. Do these steps yourself, and never paste the database password into a chat or commit it.

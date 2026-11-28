@@ -34,10 +34,37 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(
+// How many requests are running, for the loading bar at the top of the screen.
+let running = 0
+const watchers = new Set<() => void>()
+export const isBusy = () => running > 0
+export function watchBusy(watcher: () => void) {
+  watchers.add(watcher)
+  return () => {
+    watchers.delete(watcher)
+  }
+}
+async function tracked<T>(task: () => Promise<T>) {
+  running += 1
+  watchers.forEach((watcher) => watcher())
+  try {
+    return await task()
+  } finally {
+    running -= 1
+    watchers.forEach((watcher) => watcher())
+  }
+}
+
+const request = <T>(
   path: string,
   body?: unknown,
   method = body === undefined ? 'GET' : 'PUT',
+) => tracked(() => send<T>(path, body, method))
+
+async function send<T>(
+  path: string,
+  body: unknown,
+  method: string,
 ): Promise<T> {
   let response: Response
   let data: unknown
@@ -87,6 +114,8 @@ export type Meal = {
   local_date: string
   items: SavedItem[]
   totals: Totals
+  /** The owner's stars, 1 to 5. null is not rated. */
+  rating: number | null
 }
 export type DayMeals = { date: string; meals: Meal[]; totals: Totals }
 
@@ -137,11 +166,25 @@ export const editMeal = (
 export const removeMeal = (id: string) =>
   request<void>(`/meals/${id}`, undefined, 'DELETE')
 
+/** null removes the rating. */
+export const rateMeal = (id: string, rating: number | null) =>
+  request<Meal>(`/meals/${id}/rating`, { rating })
+
+export type Weight = { date: string; weight_kg: string; trend_kg: string }
+export type Weights = { today: string; readings: Weight[] }
+
+export const getWeights = () => request<Weights>('/weights')
+
+/** One reading per date: saving a date again replaces it. */
+export const saveWeight = (date: string, weight: string) =>
+  request<Weights>(`/weights/${date}`, { weight_kg: weight })
+
 export type ExportCounts = {
   meals: number
   meal_items: number
   target_sets: number
   day_settings: number
+  weights: number
 }
 export type ExportFile = { name: string; text: string; counts: ExportCounts }
 
@@ -155,17 +198,19 @@ function readExport(text: string): ExportFile {
     meals: { items: unknown[] }[]
     target_sets: unknown[]
     day_settings: unknown[]
+    weights: unknown[]
   }
   const found: ExportCounts = {
     meals: file.meals.length,
     meal_items: file.meals.reduce((sum, meal) => sum + meal.items.length, 0),
     target_sets: file.target_sets.length,
     day_settings: file.day_settings.length,
+    weights: file.weights.length,
   }
   const names = Object.keys(found) as (keyof ExportCounts)[]
   if (
     file.format !== 'recomp-export' ||
-    file.version !== 1 ||
+    file.version !== 2 ||
     names.some((name) => found[name] !== file.counts[name])
   ) {
     throw new ApiError('incomplete_export')
@@ -174,15 +219,25 @@ function readExport(text: string): ExportFile {
   return { name: `recomp-export-${day}.json`, text, counts: found }
 }
 
-/** The file is kept as the text that arrived, so nothing in it is rewritten. */
-export async function getExport(): Promise<ExportFile> {
-  const response = await fetch('/api/v1/export', {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(60_000),
+/**
+ * The file is kept as the text that arrived, so nothing in it is rewritten.
+ * `onStep` reports the real stages of the work, from 0 to 1.
+ */
+export const getExport = (onStep: (done: number) => void = () => {}) =>
+  tracked(async () => {
+    onStep(0.15)
+    const response = await fetch('/api/v1/export', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(60_000),
+    })
+    if (!response.ok) throw new ApiError('unknown')
+    onStep(0.6) // the backend has built the file
+    const text = await response.text()
+    onStep(0.9) // all of it has arrived; its counts are checked next
+    const file = readExport(text)
+    onStep(1)
+    return file
   })
-  if (!response.ok) throw new ApiError('unknown')
-  return readExport(await response.text())
-}
 
 /** "1910.00" becomes "1910" and "70.50" becomes "70.5", without using numbers. */
 export const trimDecimal = (value: string) =>
