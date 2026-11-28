@@ -1,1 +1,33 @@
 @import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  body {
+    background: var(--rc-surface);
+    color: var(--rc-text);
+  }
+  :focus-visible {
+    outline: 3px solid var(--rc-focus);
+    outline-offset: 2px;
+  }
+  /* Keeps a focused control from ending up behind the bottom navigation. */
+  html {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
+@layer components {
+  /* Controls are at least 44px tall. */
+  .field {
+    @apply min-h-11 w-full rounded border border-(--rc-border) bg-(--rc-surface) px-3;
+  }
+  .field[aria-invalid='true'] {
+    @apply border-2 border-(--rc-danger);
+  }
+  .button {
+    @apply min-h-11 min-w-11 rounded border border-(--rc-border) px-4 font-semibold;
+  }
+  .button-primary {
+    @apply border-(--rc-primary) bg-(--rc-primary) text-white disabled:opacity-70;
+  }
+}
