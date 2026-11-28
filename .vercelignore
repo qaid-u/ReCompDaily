@@ -1,0 +1,12 @@
+# Never uploaded by a Vercel CLI deploy.
+.env
+.env.*
+.claude
+*.zip
+*.pem
+*.key
+backend/.venv
+backend/tests
+node_modules
+dist
+recomp-export-*.json
