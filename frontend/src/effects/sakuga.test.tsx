@@ -1,6 +1,6 @@
 // How the app is wired to the Sakuga elements, using stand-ins with the same
 // public parts. The real drawings need a browser.
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, expect, test } from 'vitest'
 import App from '../App'
 import {
@@ -95,6 +95,7 @@ test('a day switch that cannot be saved is set back', async () => {
   window.location.hash = '#today'
   render(<App />)
   await screen.findByText('Rest day')
+  await act(async () => {}) // lets the switch start listening
   const toggle = element<HTMLElement & { checked: boolean }>('sakuga-toggle')
 
   // What the element does when a person flips it.

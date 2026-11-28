@@ -1,4 +1,5 @@
 // The item fields shared by the Add and Edit screens.
+import { IconText } from '../icons'
 import { Fragment, useEffect, useRef } from 'react'
 import type { ItemField } from '../api'
 import Button, { ImplicitSubmit } from '../effects/Button'
@@ -183,7 +184,7 @@ export default function ItemsForm({
                 draft.removeItem(index)
               }}
             >
-              Remove item {index + 1}
+              <IconText icon="trash">Remove item {index + 1}</IconText>
             </button>
           )}
         </fieldset>
@@ -193,7 +194,7 @@ export default function ItemsForm({
         disabled={saving || items.length >= MAX_ITEMS}
         onClick={draft.addItem}
       >
-        Add another item
+        <IconText icon="plus">Add another item</IconText>
       </Button>
       {items.length >= MAX_ITEMS && (
         <p>An entry can have up to {MAX_ITEMS} items.</p>
@@ -216,7 +217,7 @@ export default function ItemsForm({
           Draft total: {totalsLine(draftTotals(items))}
         </p>
         <Button variant="primary" type="submit" disabled={saving || !online}>
-          {saving ? 'Saving…' : saveLabel}
+          <IconText icon="check">{saving ? 'Saving…' : saveLabel}</IconText>
         </Button>
       </div>
       {draft.unsaved && !saving && (
@@ -227,7 +228,7 @@ export default function ItemsForm({
               onDiscard()
             }}
           >
-            Discard changes
+            <IconText icon="close">Discard changes</IconText>
           </Button>
           <p className="text-sm text-(--rc-text-muted)">
             Discarding does not undo a save that already reached the app.

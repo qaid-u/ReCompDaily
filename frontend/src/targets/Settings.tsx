@@ -1,3 +1,4 @@
+import { IconText } from '../icons'
 import { useState } from 'react'
 import { getTargets } from '../api'
 import { Switch, Tabs, type Options } from '../effects/choices'
@@ -34,7 +35,9 @@ export default function Settings() {
       />
 
       <div {...panel(0)}>
-        <h2 className="mt-4 text-xl">Daily targets</h2>
+        <h2 className="mt-4 text-xl">
+          <IconText icon="target">Daily targets</IconText>
+        </h2>
         {/* "Who it is not for" in docs/TARGETS.md, shown beside the form. */}
         <aside className="card mt-2 bg-(--rc-surface-alt)! text-sm">
           <p>These are starting estimates, not medical advice.</p>
@@ -69,7 +72,7 @@ function AppSettings() {
     <>
       <section aria-labelledby="animations" className="mt-4">
         <h2 id="animations" className="text-xl">
-          Animations
+          <IconText icon="sparkles">Animations</IconText>
         </h2>
         <Switch
           label="Anime animations"
@@ -91,7 +94,7 @@ function AppSettings() {
 
       <section aria-labelledby="install" className="mt-6 space-y-2">
         <h2 id="install" className="text-xl">
-          Install the app
+          <IconText icon="phone">Install the app</IconText>
         </h2>
         <p>
           <strong>iPhone:</strong> in Safari, press Share, then Add to Home

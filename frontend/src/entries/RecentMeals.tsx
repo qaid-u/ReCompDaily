@@ -1,5 +1,6 @@
 // Meals from the last three days, one tap to copy into the new draft. It is a
 // shortcut only: if it cannot load, nothing is shown and typing works as before.
+import { IconText } from '../icons'
 import { trimDecimal, getDayMeals, getTargets, type Meal } from '../api'
 import { addDays, formatDate } from '../targets/dates'
 import { useLoad } from '../useLoad'
@@ -39,7 +40,7 @@ export default function RecentMeals({
   return (
     <section aria-labelledby="recent-meals" className="mt-3">
       <h2 id="recent-meals" className="text-lg">
-        Eat it again?
+        <IconText icon="repeat">Eat it again?</IconText>
       </h2>
       <ul className="swipe-row -mx-4 mt-1 flex snap-x gap-3 px-4 pt-1 pb-2">
         {state.data.map((meal) => (

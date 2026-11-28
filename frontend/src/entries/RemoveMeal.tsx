@@ -1,4 +1,5 @@
 // Removing asks first: the app has no way to bring a meal back.
+import { IconText } from '../icons'
 import { useEffect, useId, useRef } from 'react'
 import Button, { type ButtonElement } from '../effects/Button'
 import { useOnline } from '../online'
@@ -47,7 +48,7 @@ export default function RemoveMeal({
     return (
       <div className="mt-8">
         <Button ref={opener} disabled={saving} onClick={onAsk}>
-          Remove meal
+          <IconText icon="trash">Remove meal</IconText>
         </Button>
       </div>
     )
@@ -85,10 +86,12 @@ export default function RemoveMeal({
           disabled={saving || removing || !online}
           onClick={onRemove}
         >
-          {removing ? 'Removing…' : 'Yes, remove meal'}
+          <IconText icon="trash">
+            {removing ? 'Removing…' : 'Yes, remove meal'}
+          </IconText>
         </button>
         <Button disabled={removing} onClick={onKeep}>
-          Keep meal
+          <IconText icon="close">Keep meal</IconText>
         </Button>
       </div>
     </div>

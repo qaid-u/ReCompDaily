@@ -1,3 +1,4 @@
+import { IconText, type IconName } from '../icons'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import {
   ApiError,
@@ -39,6 +40,12 @@ function toFailure(error: unknown, values: Record<string, string>): Failure {
     )
   }
   return placed
+}
+
+const GROUP_ICON: Record<string, IconName> = {
+  weight_kg: 'user',
+  daily_activity: 'dumbbell',
+  fat_loss_rate_pct: 'target',
 }
 
 const hasOverride = (values: Record<string, string>) =>
@@ -142,7 +149,11 @@ export default function TargetsForm({ initial }: { initial: Target | null }) {
           )
 
           const heading = GROUPS[field.name] && (
-            <h3 className="pt-4 text-lg">{GROUPS[field.name]}</h3>
+            <h3 className="pt-4 text-lg">
+              <IconText icon={GROUP_ICON[field.name] ?? 'info'}>
+                {GROUPS[field.name]}
+              </IconText>
+            </h3>
           )
           const slider = sakugaSlider && field.name === 'fat_loss_rate_pct'
           // With animations on, every choice is shown at once as a radio group.
@@ -317,7 +328,9 @@ export default function TargetsForm({ initial }: { initial: Target | null }) {
             type="submit"
             disabled={saving || !online}
           >
-            {saving ? 'Saving…' : 'Save targets'}
+            <IconText icon="check">
+              {saving ? 'Saving…' : 'Save targets'}
+            </IconText>
           </Button>
         </div>
         <p role="status" className="min-h-6 text-(--rc-success)">

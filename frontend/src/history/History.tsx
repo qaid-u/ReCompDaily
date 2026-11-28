@@ -1,5 +1,6 @@
 // A past day: its type, totals, targets and meals (FR-017). Meals can be edited,
 // removed or repeated; adding one to a past day is not built yet.
+import Icon, { IconText } from '../icons'
 import { useCallback, useState } from 'react'
 import {
   getDay,
@@ -80,7 +81,7 @@ function PastDay({
           aria-label="Previous day"
           onClick={() => open(addDays(day.date, -1))}
         >
-          ‹
+          <Icon name="left" />
         </button>
         <input
           type="date"
@@ -100,7 +101,7 @@ function PastDay({
           disabled={day.date >= today}
           onClick={() => open(addDays(day.date, 1))}
         >
-          ›
+          <Icon name="right" />
         </button>
       </div>
 
@@ -118,7 +119,9 @@ function PastDay({
         <p className="mt-2">No target for this date.</p>
       )}
 
-      <h2 className="mt-6 text-xl">Meals</h2>
+      <h2 className="mt-6 text-xl">
+        <IconText icon="meal">Meals</IconText>
+      </h2>
       <MealList day={meals} onRepeat={onRepeat} />
     </>
   )

@@ -143,11 +143,14 @@ test('coming back to the page reads today again', async () => {
   reply('GET /days/2026-01-15', { body: restDay })
   render(<App />)
   await screen.findByText('1910')
+  // The progress is read after the day shows, so wait for it before counting.
+  const reads = () => calls.filter((call) => call.key === 'GET /progress')
+  await waitFor(() => expect(reads()).toHaveLength(1))
   const before = calls.length
 
   fireEvent(document, new Event('visibilitychange'))
 
-  await screen.findByText('1910')
+  await waitFor(() => expect(reads()).toHaveLength(2))
   expect(calls.length).toBe(before + 4)
 })
 

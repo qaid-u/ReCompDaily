@@ -1,4 +1,5 @@
 // Every total shown here was worked out by the backend.
+import { IconText } from '../icons'
 import { useState } from 'react'
 import { rateMeal, trimDecimal, type DayMeals, type Meal } from '../api'
 import { Rating } from '../effects/feedback'
@@ -22,23 +23,25 @@ export default function MealList({
           const at = mealTime(meal.logged_at)
           return (
             <li key={meal.id} className="card break-words">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-semibold">{at}</h3>
-                <div className="flex gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold whitespace-nowrap">
+                  <IconText icon="clock">{at}</IconText>
+                </h3>
+                <div className="meal-actions flex gap-2">
                   <button
                     type="button"
                     className="button"
                     aria-label={`Repeat meal at ${at}`}
                     onClick={() => onRepeat(meal)}
                   >
-                    Repeat
+                    <IconText icon="repeat">Repeat</IconText>
                   </button>
                   <a
                     href={`#edit/${meal.id}`}
                     aria-label={`Edit meal at ${at}`}
                     className="button flex items-center justify-center"
                   >
-                    Edit
+                    <IconText icon="edit">Edit</IconText>
                   </a>
                 </div>
               </div>
@@ -93,7 +96,9 @@ function MealRating({ meal, at }: { meal: Meal; at: string }) {
   return (
     <div className="mt-2">
       <p className="text-sm font-bold" aria-hidden="true">
-        How was this meal?
+        <IconText icon="star" size={16}>
+          How was this meal?
+        </IconText>
       </p>
       <Rating
         label={`Rate the meal at ${at}`}
