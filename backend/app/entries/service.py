@@ -248,6 +248,15 @@ def remove_meal(db: Session, meal_id: UUID, now: datetime) -> None:
     meal.deleted_at = meal.deleted_at or now
 
 
+def all_meals(db: Session) -> list[tuple[Meal, list[MealItem]]]:
+    """Every stored entry and item, removed ones too, for the export (FR-019)."""
+    items: dict[UUID, list[MealItem]] = {}
+    for item in db.scalars(select(MealItem).order_by(MealItem.position, MealItem.id)):
+        items.setdefault(item.meal_id, []).append(item)
+    meals = db.scalars(select(Meal).order_by(Meal.logged_at, Meal.created_at, Meal.id))
+    return [(meal, items.get(meal.id, [])) for meal in meals]
+
+
 def day_meals(db: Session, day: date) -> DayMeals:
     meals = db.scalars(
         select(Meal)
