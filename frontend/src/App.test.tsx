@@ -148,7 +148,7 @@ test('coming back to the page reads today again', async () => {
   fireEvent(document, new Event('visibilitychange'))
 
   await screen.findByText('1910')
-  expect(calls.length).toBe(before + 3)
+  expect(calls.length).toBe(before + 4)
 })
 
 test('the first save sends text and shows the calculated targets', async () => {

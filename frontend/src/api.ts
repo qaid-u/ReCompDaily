@@ -90,6 +90,34 @@ export type Meal = {
 }
 export type DayMeals = { date: string; meals: Meal[]; totals: Totals }
 
+export type Comparison = {
+  day_type: DayType
+  values: Record<
+    Value,
+    {
+      eaten: string
+      target: string
+      difference: string
+      status: 'left' | 'over' | 'on_target'
+      percent: number
+    }
+  >
+}
+/** Worked out by the backend from the records. Nothing of it is stored. */
+export type Progress = {
+  today: string
+  streak: { current: number; best: number; logged_today: boolean }
+  xp: number
+  level: number
+  level_xp: number
+  level_size: number
+  days_logged: number
+  badges: { id: string; earned: boolean; progress: number; goal: number }[]
+  comparison: Comparison | null
+}
+
+export const getProgress = () => request<Progress>('/progress')
+
 export const getDayMeals = (date: string) =>
   request<DayMeals>(`/days/${date}/meals`)
 

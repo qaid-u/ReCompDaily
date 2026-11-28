@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react'
 import {
   DAY_TYPES,
-  VALUES,
   getDay,
   getDayMeals,
+  getProgress,
   getTargets,
   saveDayType,
-  trimDecimal,
   type Day,
   type DayMeals,
   type DayType,
 } from '../api'
 import MealList from '../entries/MealList'
-import { ErrorText, LoadError, Loading } from '../ui'
+import Icon from '../icons'
+import Confetti from '../progress/Confetti'
+import GameCard from '../progress/GameCard'
+import { ErrorText, LoadError, Loading, PageTitle } from '../ui'
 import { useLoad } from '../useLoad'
-import { DAY_LABEL, VALUE_LABEL } from './labels'
+import { DAY_LABEL } from './labels'
+import TargetCards from './TargetCards'
 
 // The backend says what today is, so the phone's time zone does not matter.
 async function loadToday() {
@@ -38,10 +41,12 @@ export default function Today({ notice }: { notice: string | null }) {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Today</h1>
-      <p role="status" className="text-(--rc-success)">
+      <PageTitle icon="today">Today</PageTitle>
+      <p role="status" className="font-extrabold text-(--rc-success)">
         {notice}
       </p>
+      {/* A short burst for a saved meal. Decoration only: the words are above. */}
+      {notice === '✓ Meal saved' && <Confetti />}
       {state.status === 'loading' && <Loading />}
       {state.status === 'error' && <LoadError onRetry={reload} />}
       {state.status === 'ready' && (
@@ -55,6 +60,8 @@ function DayCard({ initial, meals }: { initial: Day; meals: DayMeals }) {
   const [day, setDay] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<'saved' | 'failed' | null>(null)
+  // Read apart from the day, so that a failure here never hides the records.
+  const progress = useLoad(getProgress)
 
   // The choice changes only after the server has saved it.
   async function choose(dayType: DayType) {
@@ -62,6 +69,7 @@ function DayCard({ initial, meals }: { initial: Day; meals: DayMeals }) {
     setMessage(null)
     try {
       setDay(await saveDayType(day.date, dayType))
+      progress.reload() // the comparison is against the other targets now
       setMessage('saved')
     } catch {
       setMessage('failed')
@@ -75,16 +83,17 @@ function DayCard({ initial, meals }: { initial: Day; meals: DayMeals }) {
       <p className="text-(--rc-text-muted)">{day.date}</p>
 
       <fieldset className="mt-4" aria-busy={saving}>
-        <legend className="font-semibold">Day type</legend>
-        <div className="mt-2 flex gap-2">
+        <legend className="font-extrabold">Day type</legend>
+        <div className="mt-2 flex gap-1 rounded-full border-2 border-(--rc-border) p-1">
           {DAY_TYPES.map((dayType) => (
             <label
               key={dayType}
-              className="button flex flex-1 items-center justify-center gap-2 has-checked:border-2 has-checked:border-(--rc-primary)"
+              className="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full font-bold has-checked:bg-(--rc-accent) has-checked:font-extrabold"
             >
               <input
                 type="radio"
                 name="day-type"
+                className="accent-(--rc-primary)"
                 checked={day.day_type === dayType}
                 // Not disabled while saving, which would drop keyboard focus.
                 onChange={() => {
@@ -107,20 +116,41 @@ function DayCard({ initial, meals }: { initial: Day; meals: DayMeals }) {
         )}
       </div>
 
-      <h2 className="mt-4 text-lg font-semibold">
-        {DAY_LABEL[day.day_type]} day target
-      </h2>
+      <a
+        href="#add"
+        className="button button-primary mt-2 flex items-center justify-center gap-2"
+      >
+        <Icon name="plus" />
+        Add meal
+      </a>
+
+      {progress.state.status === 'ready' && (
+        <GameCard progress={progress.state.data} />
+      )}
+      {progress.state.status === 'error' && (
+        <p className="mt-3">
+          Streak and badges could not load.{' '}
+          <button
+            type="button"
+            className="min-h-11 underline"
+            onClick={progress.reload}
+          >
+            Load them again
+          </button>
+        </p>
+      )}
+
+      <h2 className="mt-6 text-xl">{DAY_LABEL[day.day_type]} day target</h2>
       {day.target ? (
-        <dl className="mt-2 divide-y divide-(--rc-border)">
-          {VALUES.map((value) => (
-            <div key={value} className="flex justify-between py-2">
-              <dt>{VALUE_LABEL[value]}</dt>
-              <dd className="font-semibold">
-                {trimDecimal(day.target?.[value] ?? '')}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <TargetCards
+          eaten={meals.totals}
+          target={day.target}
+          comparison={
+            progress.state.status === 'ready'
+              ? progress.state.data.comparison
+              : null
+          }
+        />
       ) : (
         <p className="mt-2">
           No targets yet.{' '}
@@ -130,13 +160,7 @@ function DayCard({ initial, meals }: { initial: Day; meals: DayMeals }) {
         </p>
       )}
 
-      <h2 className="mt-6 text-lg font-semibold">Meals</h2>
-      <a
-        href="#add"
-        className="button button-primary mt-2 flex items-center justify-center"
-      >
-        Add meal
-      </a>
+      <h2 className="mt-6 text-xl">Meals</h2>
       <MealList day={meals} />
     </>
   )

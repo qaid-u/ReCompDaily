@@ -1,4 +1,22 @@
 // States shared by the screens (PRD §10).
+import Icon, { type IconName } from './icons'
+
+export function PageTitle({
+  icon,
+  children,
+}: {
+  icon: IconName
+  children: React.ReactNode
+}) {
+  return (
+    <h1 className="flex items-center gap-2.5 text-[28px] leading-9">
+      <span className="grid size-10 place-items-center rounded-xl border-2 border-(--rc-border) bg-(--rc-accent) shadow-[3px_3px_0_var(--rc-border)]">
+        <Icon name={icon} />
+      </span>
+      {children}
+    </h1>
+  )
+}
 
 /** Static blocks, never zeros. */
 export function Loading() {

@@ -59,7 +59,7 @@ export default function RemoveMeal({
       role="group"
       aria-labelledby={heading}
       tabIndex={-1}
-      className="mt-8 space-y-3 rounded border-2 border-(--rc-danger) p-3"
+      className="card mt-8 space-y-3 border-(--rc-danger)!"
     >
       {ask.why === 'last-item' && oneItem && (
         <p>A meal needs at least one item. You can remove the whole meal.</p>
@@ -82,7 +82,7 @@ export default function RemoveMeal({
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="button"
+          className="button button-danger"
           disabled={saving || removing}
           onClick={onRemove}
         >

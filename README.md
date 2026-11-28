@@ -1,6 +1,6 @@
 # ReComp
 
-Personal food-logging PWA. So far you can set daily targets, mark a day as gym or rest, type in meals, see, edit and remove today's, and download your records. AI estimates are not built yet. **It has no sign-in: run it only on your own computer, with fake data** (see [No sign-in](#no-sign-in)). Use fake data only until the terms checks in [docs/TASKS.md](docs/TASKS.md) (T-01) pass.
+Personal food-logging PWA. So far you can set daily targets, mark a day as gym or rest, type in meals, see, edit and remove today's, follow your streak, level and badges, and download your records. AI estimates are not built yet. **It has no sign-in: run it only on your own computer, with fake data** (see [No sign-in](#no-sign-in)). Use fake data only until the terms checks in [docs/TASKS.md](docs/TASKS.md) (T-01) pass.
 
 ## Prerequisites
 - Node.js 24 and npm

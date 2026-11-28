@@ -29,6 +29,9 @@ No template was available; replace this proposed list with the template's.
 | ☐ | T-12 | **History:** past days and permitted corrections. | FR-004, FR-017; US-007 | T-11 |
 | ☐ | T-13 | **Weight trend:** log, correct, 7-day mean; add weights to export. | FR-018, FR-019; US-008 (AC-031–034) | T-12 |
 | ☐ | T-14 | **PWA/offline polish:** install and offline notice; no cached data view or queue. Check both phones; run a final export and retention check. | FR-019, FR-020; US-010; US-009 (NFR-006–008) | T-13 |
+| ☐ | G-01 | **Design and game progress** (owner, 2026-11-28; added out of order): the Figma design on the built screens, plus streak, XP, levels and badges worked out from stored records. | FR-021; US-011 (AC-040–042) | T-06 |
+
+**G-01 (2026-11-28):** built as one task, over the ~400-line limit. Owner-approved: streak, XP and levels, badges; rewards for logging and for all four values within the FR-021 ranges; no migration; built screens only; the Nunito font package. The progress comparison on Today also covers the remainder-or-excess part of FR-008; T-07 stays unticked until it is checked against AC-014–016. API: `GET /api/v1/progress`. No new record type, so the export is unchanged. Not tried on a phone or with a screen reader.
 
 **T-02 deferred (owner, 2026-11-26):** the sign-in code was deleted so the rest of the app can be built first. The last version (Google Authenticator codes) is in commit `e3b0193` on branch `t-02-google-sign-in`. Meanwhile:
 - Later tasks no longer wait for T-02. Their unauthenticated checks (the `(U)` ACs) and the Definition of Done's "unauthenticated cases" are deferred with it, and are not met.

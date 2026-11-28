@@ -1,34 +1,155 @@
+@import '@fontsource/nunito/latin-400.css';
+@import '@fontsource/nunito/latin-600.css';
+@import '@fontsource/nunito/latin-700.css';
+@import '@fontsource/nunito/latin-800.css';
+@import '@fontsource/nunito/latin-800-italic.css';
 @import 'tailwindcss';
 @import './tokens.css';
+
+@theme {
+  --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+}
 
 @layer base {
   body {
     background: var(--rc-surface);
     color: var(--rc-text);
+    font-synthesis: none;
+  }
+  h1,
+  h2 {
+    font-style: italic;
+    font-weight: 800;
+  }
+  h3 {
+    font-weight: 800;
   }
   :focus-visible {
     outline: 3px solid var(--rc-focus);
-    outline-offset: 2px;
+    outline-offset: 3px;
   }
   /* Keeps a focused control from ending up behind the bottom navigation, or behind
      the notice of an unconfirmed save at the top. */
   html {
-    scroll-padding-block: 5rem;
+    scroll-padding-block: 6rem;
   }
 }
 
 @layer components {
   /* Controls are at least 44px tall. */
   .field {
-    @apply min-h-11 w-full rounded border border-(--rc-border) bg-(--rc-surface) px-3;
+    @apply min-h-13 w-full min-w-0 rounded-2xl border-2 border-(--rc-border) bg-(--rc-surface) px-3 font-semibold;
+  }
+  .field:focus {
+    box-shadow: 3px 3px 0 var(--rc-accent);
   }
   .field[aria-invalid='true'] {
-    @apply border-2 border-(--rc-danger);
+    @apply border-(--rc-danger);
   }
   .button {
-    @apply min-h-11 min-w-11 rounded border border-(--rc-border) px-4 font-semibold;
+    @apply min-h-11 min-w-11 cursor-pointer rounded-2xl border-2 border-(--rc-border) bg-(--rc-surface) px-4 py-2 font-extrabold italic;
+    transition:
+      transform 0.18s ease-out,
+      box-shadow 0.18s ease-out;
   }
+  .button:active:not(:disabled) {
+    transform: translate(4px, 4px);
+  }
+  .button:disabled {
+    @apply cursor-not-allowed border-dashed opacity-65;
+  }
+  /* The reference button: white, thick navy outline, solid lavender shadow. */
   .button-primary {
-    @apply border-(--rc-primary) bg-(--rc-primary) text-white disabled:opacity-70;
+    @apply mr-1.5 mb-1.5 min-h-14 border-3 text-lg;
+    box-shadow: 6px 6px 0 var(--rc-accent);
+  }
+  .button-primary:active:not(:disabled) {
+    box-shadow: 2px 2px 0 var(--rc-accent);
+  }
+  .button-primary:disabled {
+    box-shadow: none;
+  }
+  .button-danger {
+    @apply border-(--rc-danger) text-(--rc-danger);
+  }
+  .hero-card {
+    @apply mr-1.5 rounded-[20px] border-3 border-(--rc-border) bg-(--rc-surface) p-4;
+    box-shadow: 6px 6px 0 var(--rc-accent);
+  }
+  .card {
+    @apply rounded-[20px] border-2 border-(--rc-border) bg-(--rc-surface) p-4;
+  }
+  .meter {
+    @apply h-4.5 overflow-hidden rounded-full border-2 border-(--rc-border) bg-(--rc-surface-alt);
+  }
+  .meter > span {
+    @apply block h-full bg-(--rc-accent);
+    transition: width 0.22s ease-out;
+  }
+  .nav-link {
+    @apply flex min-h-14 flex-1 flex-col items-center justify-center rounded-full text-sm;
+  }
+  .nav-link[aria-current='page'] {
+    @apply bg-(--rc-accent) font-extrabold;
+  }
+}
+
+/* One short burst of shapes for a reward. It never takes the pointer. */
+.confetti {
+  position: fixed;
+  inset: 20% 10% auto;
+  height: 12rem;
+  z-index: 20;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  width: 12px;
+  height: 22px;
+  border: 2px solid var(--rc-border);
+  background: var(--rc-accent);
+  opacity: 0;
+  animation: pop 0.9s ease-out;
+}
+.confetti i:nth-child(2) {
+  left: 25%;
+  animation-delay: 0.05s;
+}
+.confetti i:nth-child(3) {
+  left: 50%;
+  animation-delay: 0.1s;
+}
+.confetti i:nth-child(4) {
+  left: 75%;
+  animation-delay: 0.15s;
+}
+.confetti i:nth-child(5) {
+  left: 95%;
+  animation-delay: 0.2s;
+}
+@keyframes pop {
+  0% {
+    opacity: 1;
+    transform: translateY(6rem) scale(0);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(160deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(8rem) rotate(260deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .confetti {
+    display: none;
   }
 }

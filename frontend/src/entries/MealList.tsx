@@ -11,10 +11,7 @@ export default function MealList({ day }: { day: DayMeals }) {
         {day.meals.map((meal) => {
           const at = mealTime(meal.logged_at)
           return (
-            <li
-              key={meal.id}
-              className="rounded border border-(--rc-border) p-3 break-words"
-            >
+            <li key={meal.id} className="card break-words">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-semibold">{at}</h3>
                 <a

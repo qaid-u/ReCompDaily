@@ -1,14 +1,16 @@
-/* The one source of colours (PRD §10, proposed values). */
+/* The one source of colours: the navy and lavender of the Figma design. */
 :root {
   color-scheme: light;
   --rc-surface: #ffffff;
-  --rc-surface-alt: #f5f3fa;
-  --rc-text: #1f1a2e;
-  --rc-text-muted: #575068;
-  --rc-border: #6b6382;
-  --rc-primary: #4b35a8;
+  --rc-surface-alt: #f1f0ff;
+  --rc-text: #1d1a4a;
+  --rc-text-muted: #45426a;
+  --rc-border: #1d1a4a;
+  --rc-primary: #1d1a4a;
+  /* Shadows, fills and selected states. Never text on white. */
+  --rc-accent: #b8b3ff;
   --rc-success: #166534;
   --rc-warning: #854d0e;
   --rc-danger: #b42318;
-  --rc-focus: #1d4ed8;
+  --rc-focus: #1d1a4a;
 }

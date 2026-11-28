@@ -47,6 +47,7 @@ def test_route_inventory_is_known() -> None:
         ("/api/v1/meals/{meal_id}", ["DELETE"]),
         ("/api/v1/days/{day}/meals", ["GET"]),
         ("/api/v1/export", ["GET"]),
+        ("/api/v1/progress", ["GET"]),
     ]
 
 

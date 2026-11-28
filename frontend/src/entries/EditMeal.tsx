@@ -9,7 +9,7 @@ import {
   type Meal,
   type SavedItem,
 } from '../api'
-import { LoadError, Loading } from '../ui'
+import { LoadError, Loading, PageTitle } from '../ui'
 import { useLoad } from '../useLoad'
 import type { DraftItem } from './draftMath'
 import ItemsForm from './ItemsForm'
@@ -57,7 +57,7 @@ export default function EditMeal({ id, ...props }: Props & { id: string }) {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Edit meal</h1>
+      <PageTitle icon="edit">Edit meal</PageTitle>
       <a href="#today" className="inline-block min-h-11 py-2 underline">
         Back to Today
       </a>

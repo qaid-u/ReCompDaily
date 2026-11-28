@@ -1,6 +1,6 @@
 import { getTargets } from '../api'
 import ExportSection from '../export/ExportSection'
-import { LoadError, Loading } from '../ui'
+import { LoadError, Loading, PageTitle } from '../ui'
 import { useLoad } from '../useLoad'
 import TargetsForm from './TargetsForm'
 
@@ -9,10 +9,10 @@ export default function Settings() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Settings</h1>
-      <h2 className="mt-2 text-lg font-semibold">Daily targets</h2>
+      <PageTitle icon="settings">Settings</PageTitle>
+      <h2 className="mt-4 text-xl">Daily targets</h2>
       {/* "Who it is not for" in docs/TARGETS.md, shown beside the form. */}
-      <aside className="mt-2 rounded border border-(--rc-border) bg-(--rc-surface-alt) p-3 text-sm">
+      <aside className="card mt-2 bg-(--rc-surface-alt)! text-sm">
         <p>These are starting estimates, not medical advice.</p>
         <p className="mt-2">
           Not for anyone under 19, pregnant or breastfeeding, or with a current

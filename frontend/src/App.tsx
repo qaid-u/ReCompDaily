@@ -3,14 +3,17 @@ import AddMeal from './entries/AddMeal'
 import EditMeal, { type Hold } from './entries/EditMeal'
 import Unconfirmed, { type Note } from './entries/Unconfirmed'
 import { useDraft } from './entries/useDraft'
+import Icon from './icons'
+import ProgressScreen from './progress/ProgressScreen'
 import Settings from './targets/Settings'
 import Today from './targets/Today'
 
 // Only the screens that exist. The others join the navigation as they are built.
 const SCREENS = [
-  { hash: '#today', label: 'Today' },
-  { hash: '#settings', label: 'Settings' },
-]
+  { hash: '#today', label: 'Today', icon: 'today' },
+  { hash: '#progress', label: 'Progress', icon: 'progress' },
+  { hash: '#settings', label: 'Settings', icon: 'settings' },
+] as const
 
 const EDIT = /^#edit\/([0-9a-f-]{36})$/
 const NOTICE = {
@@ -30,7 +33,8 @@ function onHashChange(changed: () => void) {
 
 export default function App() {
   const hash = useSyncExternalStore(onHashChange, () => window.location.hash)
-  const current = hash === '#settings' ? '#settings' : '#today'
+  const current =
+    SCREENS.find((screen) => screen.hash === hash)?.hash ?? '#today'
   const adding = hash === '#add'
   const editing = EDIT.exec(hash)?.[1]
   const [notice, setNotice] = useState<keyof typeof NOTICE | null>(null)
@@ -77,10 +81,11 @@ export default function App() {
   }
 
   // The message is dropped once the owner moves on from Today.
-  if (notice && (adding || editing || current === '#settings')) setNotice(null)
+  if (notice && (adding || editing || current !== '#today')) setNotice(null)
 
   function screen() {
     if (current === '#settings') return <Settings />
+    if (current === '#progress') return <ProgressScreen />
     if (adding) return <AddMeal draft={draft} />
     if (editing) return null // its form is below
     return <Today key={writes} notice={notice && NOTICE[notice]} />
@@ -88,8 +93,8 @@ export default function App() {
 
   return (
     <div className="mx-auto max-w-md">
-      <main className="p-4 pb-24">
-        <p className="text-sm text-(--rc-text-muted)">ReComp</p>
+      <main className="p-4 pb-28">
+        <p className="mb-1 text-lg font-extrabold italic">ReComp</p>
         <Unconfirmed notes={notes} />
         {screen()}
         {forms.map((id) => (
@@ -108,15 +113,16 @@ export default function App() {
       </main>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 flex border-t border-(--rc-border) bg-(--rc-surface) pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-md gap-1 border-t-2 border-(--rc-border) bg-(--rc-surface) px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         {SCREENS.map((link) => (
           <a
             key={link.hash}
             href={link.hash}
             aria-current={link.hash === current ? 'page' : undefined}
-            className="flex min-h-14 flex-1 items-center justify-center aria-[current=page]:font-bold aria-[current=page]:text-(--rc-primary) aria-[current=page]:underline"
+            className="nav-link"
           >
+            <Icon name={link.icon} />
             {link.label}
           </a>
         ))}

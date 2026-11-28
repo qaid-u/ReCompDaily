@@ -66,18 +66,26 @@ export default function ItemsForm({
         void draft.save()
       }}
     >
-      <p className="font-semibold">
+      <p className="rounded-2xl border-3 border-(--rc-border) bg-(--rc-accent) p-3 font-extrabold">
         Draft total: {totalsLine(draftTotals(items))}
       </p>
       {items.map((item, index) => (
-        <fieldset key={item.id} tabIndex={-1} className="space-y-2">
-          <legend className="font-semibold">Item {index + 1}</legend>
+        <fieldset
+          key={item.id}
+          tabIndex={-1}
+          className="card grid min-w-0 grid-cols-2 gap-3 max-[340px]:grid-cols-1"
+        >
+          <legend className="col-span-full float-left w-full font-extrabold">
+            Item {index + 1}
+          </legend>
           {ITEM_FIELDS.map((field) => {
             const id = `item-${item.id}-${field}`
             const error = failure?.fields[`${index}.${field}`]
             return (
               <Fragment key={field}>
-                <div>
+                <div
+                  className={`flex min-w-0 flex-col justify-end ${field === 'name' ? 'col-span-full' : ''}`}
+                >
                   <label htmlFor={id}>{LABEL[field]}</label>
                   <input
                     id={id}
@@ -95,7 +103,10 @@ export default function ItemsForm({
                   {error && <ErrorText id={`${id}-error`}>{error}</ErrorText>}
                 </div>
                 {field === 'unit' && item.loaded && (
-                  <p role="status" className="text-sm text-(--rc-text-muted)">
+                  <p
+                    role="status"
+                    className="col-span-full text-sm text-(--rc-text-muted)"
+                  >
                     {scalingNote(item)}
                   </p>
                 )}
@@ -105,7 +116,7 @@ export default function ItemsForm({
           {(items.length > 1 || onRemoveLast) && (
             <button
               type="button"
-              className="button"
+              className="button col-span-full"
               disabled={saving}
               onClick={() => {
                 if (items.length === 1) return onRemoveLast?.()

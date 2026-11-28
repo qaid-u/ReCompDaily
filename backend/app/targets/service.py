@@ -5,6 +5,8 @@ should apply. Leaving an override out returns that value to the calculated one.
 Rows for earlier days are never written, so past days keep their targets.
 """
 
+from bisect import bisect_right
+from collections.abc import Collection
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -179,19 +181,34 @@ def target_view(db: Session, day: date) -> TargetView | None:
 
 
 def all_records(db: Session) -> tuple[list[TargetSet], list[DaySetting]]:
-    """The whole target history and every stored day type, for the export (FR-019)."""
+    """The whole target history and every stored day type, oldest first."""
     target_sets = db.scalars(select(TargetSet).order_by(TargetSet.effective_from))
     day_settings = db.scalars(select(DaySetting).order_by(DaySetting.local_date))
     return list(target_sets), list(day_settings)
 
 
-def day_view(db: Session, day: date) -> DayView:
-    setting = db.get(DaySetting, day)
+def _day(day: date, setting: DaySetting | None, row: TargetSet | None) -> DayView:
     day_type: DayType = "gym" if setting is not None and setting.day_type == "gym" else "rest"
-    row = _target_row(db, day)
     return DayView(
         date=day, day_type=day_type, target=None if row is None else _effective(row, day_type)
     )
+
+
+def day_view(db: Session, day: date) -> DayView:
+    return _day(day, db.get(DaySetting, day), _target_row(db, day))
+
+
+def day_views(db: Session, days: Collection[date]) -> dict[date, DayView]:
+    """`day_view` for many days at once, with one query per table."""
+    target_sets, day_settings = all_records(db)  # both are in date order
+    starts = [row.effective_from for row in target_sets]
+    settings = {setting.local_date: setting for setting in day_settings}
+    views = {}
+    for day in days:
+        started = bisect_right(starts, day)  # how many target sets had started by `day`
+        row = target_sets[started - 1] if started else None
+        views[day] = _day(day, settings.get(day), row)
+    return views
 
 
 def set_day_type(db: Session, day: date, day_type: DayType) -> DayView:
