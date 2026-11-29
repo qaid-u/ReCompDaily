@@ -187,6 +187,16 @@ def all_records(db: Session) -> tuple[list[TargetSet], list[DaySetting]]:
     return list(target_sets), list(day_settings)
 
 
+def gym_days(db: Session, first: date, last: date) -> list[date]:
+    """The gym days from `first` to `last`, in order."""
+    days = db.scalars(
+        select(DaySetting.local_date)
+        .where(DaySetting.day_type == "gym", DaySetting.local_date.between(first, last))
+        .order_by(DaySetting.local_date)
+    )
+    return list(days)
+
+
 def _day(day: date, setting: DaySetting | None, row: TargetSet | None) -> DayView:
     day_type: DayType = "gym" if setting is not None and setting.day_type == "gym" else "rest"
     return DayView(

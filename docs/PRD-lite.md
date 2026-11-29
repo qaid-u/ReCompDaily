@@ -86,6 +86,7 @@ All MVP. **[CONFIRM]** marks a proposed value or rule, not a decision. "Values" 
 | FR-021 | Game progress (owner, 2026-11-28), worked out from stored records on each read; nothing new is stored. **Logged day:** at least one meal not removed. **XP:** 20 per logged day (today counts at once) and 10 per value on target on a logged day that has ended; extra meals add none. **On target** (bounds included, of that day's target for its day type): kcal 90–110%, protein 90–130%, carbs and fat 80–120%; none without a target or for a target of 0. **Level:** 1, plus 1 per 200 XP. **Streak:** logged days in a row; an unfinished today does not break it. **Badges:** first logged day; streaks of 3, 7 and 30 days; first protein day on target; first day with all four on target; 10 such days. Removing or editing meals, or changing a day type or today's targets, can change progress, badges included. A new badge or level is announced only if won since the app was opened. |
 | FR-022 | The owner can give a saved meal 1 to 5 stars, or clear them (owner, 2026-11-28). Editing the meal keeps its rating. Ratings change no total and earn no XP. They are exported. |
 | FR-023 | The owner can copy an earlier meal's items into the new-meal draft, from a meal on Today or History or from up to 4 different meals of the last 3 days shown on Add (owner, 2026-11-28). Nothing is saved until Save. A draft with typing in it is replaced only after the owner agrees, and never while its save is running or unconfirmed. The copy is not scaled by quantity (FR-011). |
+| FR-024 | History has a month view, opened by a button (owner, 2026-11-29). Weeks start on Monday. It marks days with at least one meal not removed, and gym days; it does not judge targets. Choosing a day up to today opens it; future days and months cannot be chosen. It only reads: nothing new is stored. |
 
 | ID | Non-functional requirement and test |
 |---|---|
@@ -140,10 +141,12 @@ G/W/T = Given/When/Then. (−) = negative; (U) = unauthenticated. "Denied" = no 
 - AC-026 (−): G text that is only similar to a saved name, W submitted, T nothing is substituted or logged automatically.
 - AC-027 (U): G no session, W saved foods are read, matched or changed, T denied.
 
-**US-007 History** (FR-004, FR-017): As owner, I want past days so I can review and correct them.
+**US-007 History** (FR-004, FR-017, FR-024): As owner, I want past days so I can review and correct them.
 - AC-028: G data on a past date, W opened, T its entries, day type, totals and applicable targets show; an allowed correction updates only that date.
 - AC-029 (−): G a future date, W selected as history, T it is refused and nothing is created.
 - AC-030 (U): G no session, W history is read or changed, T denied.
+- AC-043: G meals, a removed meal and a gym day in a month, W the month view opens, T only days with a meal not removed are marked as logged, gym days are marked, and choosing a day opens it.
+- AC-044 (−): G a future or badly formed month, or a month that fails to load, W requested, T it is refused or an error with Retry shows; no day is presented as having no meals, and the chosen day stays usable.
 
 **US-008 Weight** (FR-018): As owner, I want a weight trend so I can review my targets.
 - AC-031: G readings with gaps, W trend shows, T each point matches the FR-018 mean.
@@ -186,6 +189,7 @@ Acceptance covers each item's bucket; rules marked [CONFIRM] elsewhere remain op
 | Saved foods | MVP | Reuse is confirmed. |
 | Today dashboard | MVP | Answers the core problem. |
 | Day history | MVP | Makes retained records usable. |
+| History month view | MVP (added 2026-11-29) | Owner request: find past days with records. |
 | Weight log + 7-day trend | MVP | Supports target review, though the brief calls the trend optional. |
 | Data export | MVP | Provides an owner-held copy; restore/import is not included. |
 | PWA install | MVP | Installability is confirmed. |

@@ -1,12 +1,18 @@
+from calendar import monthrange
 from datetime import date, datetime
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Path, Response
 from starlette.responses import JSONResponse
 
 from app.db import Database
 from app.entries import service
 from app.errors import future_date, problem
+from app.targets import service as targets
+
+# YYYY-MM. Year 0 is not a date, so a year cannot start with 0.
+Month = Annotated[str, Path(pattern=r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$")]
 
 
 def register_entry_routes(app: FastAPI, database: Database) -> None:
@@ -77,3 +83,16 @@ def register_entry_routes(app: FastAPI, database: Database) -> None:
             return future_date()
         with database.session() as db:
             return service.day_meals(db, day)
+
+    @app.get("/api/v1/calendar/{month}", response_model=service.MonthView)
+    def read_month(month: Month) -> service.MonthView | JSONResponse:
+        first = date.fromisoformat(f"{month}-01")
+        today = now().date()
+        if first > today:
+            return future_date("path.month")
+        last = min(first.replace(day=monthrange(first.year, first.month)[1]), today)
+        with database.session() as db:
+            # Meals are read first, as everywhere: a downgrade locks the tables in this order.
+            logged = service.logged_days(db, first, last)
+            gym = targets.gym_days(db, first, last)
+        return service.MonthView(month=month, logged=logged, gym=gym)

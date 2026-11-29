@@ -34,12 +34,12 @@ def problem(
     )
 
 
-def future_date() -> JSONResponse:
+def future_date(field: str = "path.day") -> JSONResponse:
     return problem(
         422,
         "future_date",
         "A future date cannot be used",
-        errors=[{"field": "path.day", "message": "must be today or earlier"}],
+        errors=[{"field": field, "message": "must be today or earlier"}],
     )
 
 
