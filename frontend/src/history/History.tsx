@@ -17,6 +17,7 @@ import { DAY_LABEL } from '../targets/labels'
 import TargetCards from '../targets/TargetCards'
 import { LoadError, Loading, PageTitle } from '../ui'
 import { useLoad } from '../useLoad'
+import Calendar from './Calendar'
 
 const open = (date: string) => {
   location.hash = `#history/${date}`
@@ -104,6 +105,7 @@ function PastDay({
           <Icon name="right" />
         </button>
       </div>
+      <Calendar today={today} selected={day.date} version={day.day_type} />
 
       <h2 className="mt-4 text-xl">{formatDate(day.date)}</h2>
       <DayTypeControl day={day} onSaved={setDay} />

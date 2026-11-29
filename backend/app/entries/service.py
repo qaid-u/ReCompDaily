@@ -133,6 +133,12 @@ class DayMeals(BaseModel):
     totals: Totals
 
 
+class MonthView(BaseModel):
+    month: str
+    logged: list[date]  # days with at least one meal that is not removed
+    gym: list[date]
+
+
 class IdReused(Exception):
     """The ID belongs to an entry with other content, or to a removed one."""
 
@@ -294,6 +300,17 @@ def totals_by_day(db: Session, last_day: date) -> dict[date, Totals]:
         if item is not None:
             found.append(item)
     return {day: _totals(found) for day, found in items.items()}
+
+
+def logged_days(db: Session, first: date, last: date) -> list[date]:
+    """The days from `first` to `last` that have an entry which is not removed, in order."""
+    days = db.scalars(
+        select(Meal.local_date)
+        .where(Meal.deleted_at.is_(None), Meal.local_date.between(first, last))
+        .distinct()
+        .order_by(Meal.local_date)
+    )
+    return list(days)
 
 
 def day_meals(db: Session, day: date) -> DayMeals:
