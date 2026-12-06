@@ -2,6 +2,40 @@
 
 Personal food-logging PWA. So far you can set daily targets, mark a day as gym or rest, type in meals, see, edit, repeat, rate and remove them, look back at past days, log your weight, follow your streak, level and badges, and download your records. AI estimates are not built yet. **It has no sign-in: run it only on your own computer, with fake data** (see [No sign-in](#no-sign-in)). Use fake data only until the terms checks in [docs/TASKS.md](docs/TASKS.md) (T-01) pass.
 
+## Architecture
+One repository, one Vercel project, one address. A React PWA is served at `/` and a FastAPI app at `/api/v1`, both from [vercel.json](vercel.json) as two services. Only the backend talks to the database, and only the backend will call an AI provider.
+
+```
+Phone / browser (React PWA)
+   |  same origin, JSON over HTTPS
+   v
+FastAPI  /api/v1   (RequestGuard: exact Origin on writes, no-store)
+   |  SQLAlchemy 2, Alembic migrations
+   v
+Supabase Postgres (Singapore, used only as Postgres, Data API off)
+
+AI provider: not connected yet; will sit behind backend/app/ai (fake provider only for now)
+```
+
+**Frontend** (`frontend/src`): React, Vite, TypeScript and Tailwind, with a service worker from vite-plugin-pwa that caches static files only, never `/api`. Screens are hash routes: Today, History (day and month view), Add and Edit meal, Weight, Progress, Settings (targets, export, animations). Animated controls are Sakuga VFX web components with plain native fallbacks.
+
+**Backend** (`backend/app`): a modular monolith, one folder per area, each with routes, service and models:
+
+| Module | Does |
+|---|---|
+| `targets` | Calorie and macro targets from the approved formula, overrides, gym or rest day type |
+| `entries` | Meals and items: log, edit, repeat, rate, remove (kept, not deleted), day totals |
+| `weight` | One reading per day and the 7-day average |
+| `progress` | Streak, XP, level and badges, worked out from the records |
+| `export` | One JSON file of all records |
+| `ai` | Provider interface and a fake provider; no real provider yet |
+
+Totals and progress are computed by code from stored items, never stored or taken from an AI. Nutrition values are `numeric`/`Decimal`, never float. Times are stored in UTC and each record's day is its `Asia/Kuala_Lumpur` date.
+
+**Data**: Alembic migrations `0001`-`0007` in `backend/alembic/versions` are the only way the schema changes. Tables are in [docs/DATA-MODEL.md](docs/DATA-MODEL.md). Row level security is on for every table, as a second guard in case the Data API is turned on.
+
+**Not built yet**: sign-in, AI text and photo estimates, saved foods, database dump backups. See [docs/TASKS.md](docs/TASKS.md) and the decisions in [docs/adr](docs/adr).
+
 ## Prerequisites
 - Node.js 24 and npm
 - [uv](https://docs.astral.sh/uv/) (tested with 0.7.13) and Python 3.12
@@ -69,7 +103,7 @@ uv run --directory backend alembic upgrade head
 
 4. In the app's environment, set `DATABASE_URL` to the transaction pooler string.
 
-Free projects may be paused after 7 days of low activity and have no backups to download.
+Free projects are paused after 7 days of low activity and have no backups to download. A setting cannot turn this off on the Free plan, so [keep-supabase-awake.yml](.github/workflows/keep-supabase-awake.yml) runs `select 1` every Monday and Thursday. To enable it, do this yourself and never paste the password into a chat: in GitHub, open Settings → Secrets and variables → Actions and add the repository secret `SUPABASE_KEEPALIVE_URL` (the transaction pooler string, with `?sslmode=require`). GitHub only runs schedules from the default branch (`main`), so merge the file there, then run it once from the Actions tab to check. It stays green only while the secret is valid, so if you change the database password, update the secret. A project that has already paused still has to be resumed from the dashboard.
 
 ## Private deployment
 The app is deployed to the Vercel project `recompdaily`: https://recompdaily.vercel.app. **Every address asks for your Vercel login** (Settings → Deployment Protection → Vercel Authentication → All Deployments). That is the only thing keeping others out, so never turn it off, and don't create shareable links or bypass secrets. Use fake data only. Saves work only from that exact address (`APP_ORIGIN`).
@@ -146,4 +180,4 @@ The backend reads `.env` in the repository root; real environment variables take
 | `TEST_DATABASE_URL` | Tests only, read from the terminal, not `.env` | database tests fail |
 
 ## Layout
-`frontend/` (React, Vite), `backend/` (FastAPI, Alembic), `docs/` (requirements, data model, decisions, tasks).
+`frontend/` (React, Vite), `backend/` (FastAPI, Alembic), `docs/` (requirements, data model, decisions, tasks), `vercel.json` (deployment). More in [Architecture](#architecture).

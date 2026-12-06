@@ -1,0 +1,23 @@
+# Supabase Free pauses a project after about 7 days of low activity. One cheap query
+# twice a week keeps it awake. Needs the repository secret SUPABASE_KEEPALIVE_URL
+# (a pooler connection string with ?sslmode=require). Runs only from the default branch.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 3 * * 1,4"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run select 1
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_KEEPALIVE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "SUPABASE_KEEPALIVE_URL is not set"; exit 1; fi
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select 1"
