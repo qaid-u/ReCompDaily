@@ -7,7 +7,7 @@ its deleted_at.
 
 import unicodedata
 from collections.abc import Sequence
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
@@ -75,6 +75,8 @@ class NewMeal(BaseModel):
     # Made by the browser, so that sending the same save twice stores one entry.
     id: UUID4
     items: list[Item] = Field(min_length=1, max_length=MAX_ITEMS)
+    # A past day to add to (FR-017). Without it, or for today, the server's time is used.
+    day: date | None = None
 
 
 class EditedItem(Item):
@@ -189,14 +191,20 @@ def _views(db: Session, meals: Sequence[Meal]) -> list[MealView]:
 
 
 def create_meal(db: Session, new: NewMeal, now: datetime) -> tuple[MealView, bool]:
-    """Returns the entry and whether this call stored it. Run inside one transaction."""
+    """Returns the entry and whether this call stored it. Run inside one transaction.
+
+    An entry for a past day is stored at 12:00 on that day; the caller refuses future days.
+    """
+    logged = now
+    if new.day is not None and new.day < now.date():
+        logged = datetime.combine(new.day, time(12), ZONE)
     # If the same ID is being saved at this moment, this waits for that save to finish.
     inserted = db.execute(
         insert(Meal)
         .values(
             id=new.id,
-            logged_at=now,
-            local_date=now.astimezone(ZONE).date(),
+            logged_at=logged,
+            local_date=logged.astimezone(ZONE).date(),
             created_at=now,
         )
         .on_conflict_do_nothing(index_elements=[Meal.id])

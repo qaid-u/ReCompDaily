@@ -30,6 +30,7 @@ const TABS = [
 ] as const
 const SCREENS = ['#today', '#history', '#weight', '#progress', '#settings']
 
+const ADD = /^#add(?:\/(\d{4}-\d{2}-\d{2}))?$/
 const EDIT = /^#edit\/([0-9a-f-]{36})$/
 const HISTORY = /^#history(?:\/(\d{4}-\d{2}-\d{2}))?$/
 const NOTICE = {
@@ -51,7 +52,8 @@ export default function App() {
   const hash = useSyncExternalStore(onHashChange, () => window.location.hash)
   const past = HISTORY.exec(hash)
   const current = past ? '#history' : SCREENS.includes(hash) ? hash : '#today'
-  const adding = hash === '#add'
+  const add = ADD.exec(hash)
+  const adding = add !== null
   const editing = EDIT.exec(hash)?.[1]
   // A new screen starts at its top, not where the last one was scrolled to.
   useLayoutEffect(() => {
@@ -65,11 +67,16 @@ export default function App() {
     setNotice({ text: NOTICE[what], at: Date.now() })
     setWrites((count) => count + 1)
   }
+  // The past day the draft is for, kept while the owner is on other screens.
+  const [addDay, setAddDay] = useState<string>()
+  if (add && addDay !== add[1]) setAddDay(add[1])
   const draft = useDraft(() => {
     // Only from the form: a save that ends later must not move the owner.
-    if (window.location.hash === '#add') window.location.hash = '#today'
+    if (ADD.test(window.location.hash)) {
+      window.location.hash = addDay ? `#history/${addDay}` : '#today'
+    }
     finished('saved')
-  })
+  }, addDay)
 
   // Edit forms that stay alive, hidden, while the owner is on other screens.
   const [held, setHeld] = useState<Record<string, Hold>>({})
@@ -109,7 +116,10 @@ export default function App() {
       : [],
   )
   if (draft.unsaved && !draft.saving && !adding) {
-    notes.push({ href: '#add', text: 'Not saved: your new meal.' })
+    notes.push({
+      href: addDay ? `#add/${addDay}` : '#add',
+      text: 'Not saved: your new meal.',
+    })
   }
 
   // The message is dropped once the owner moves on from the lists.
@@ -131,7 +141,7 @@ export default function App() {
   if (asking && asking.on !== hash) setAsking(null)
 
   function screen() {
-    if (adding) return <AddMeal draft={draft} onRepeat={repeat} />
+    if (adding) return <AddMeal draft={draft} day={add[1]} onRepeat={repeat} />
     if (editing) return null // its form is below
     if (current === '#settings') return <Settings />
     if (current === '#progress') return <ProgressScreen />

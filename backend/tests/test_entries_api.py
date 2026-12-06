@@ -18,7 +18,7 @@ from app.db import Database
 from app.entries import service
 from app.entries.models import Meal, MealItem
 from app.main import create_app
-from tests.helpers import ORIGIN
+from tests.helpers import ORIGIN, make_settings
 
 TODAY = datetime.now(service.ZONE).date()
 RICE: dict[str, Any] = {
@@ -338,6 +338,70 @@ def test_the_day_changes_at_midnight_in_malaysia(
 
 def test_future_days_are_refused(client: TestClient) -> None:
     response = client.get(f"/api/v1/days/{TODAY + timedelta(days=1)}/meals")
+
+    assert (response.status_code, response.json()["code"]) == (422, "future_date")
+
+
+def test_a_meal_added_to_a_past_day_is_stored_at_noon_that_day(
+    client: TestClient, database: Database
+) -> None:
+    past = TODAY - timedelta(days=3)
+
+    response = client.post("/api/v1/meals", json=meal() | {"day": str(past)})
+
+    assert response.status_code == 201
+    assert response.json()["local_date"] == str(past)
+    assert response.json()["logged_at"].startswith(f"{past}T12:00:00")
+    assert len(day_meals(client, past)["meals"]) == 1
+    assert day_meals(client)["meals"] == []  # AC-028: only that date changes
+    with database.session() as db:
+        stored = db.scalars(select(Meal)).one()
+        assert stored.logged_at == datetime(past.year, past.month, past.day, 4, tzinfo=UTC)
+
+
+def test_adding_with_todays_date_uses_the_server_time(client: TestClient) -> None:
+    body = client.post("/api/v1/meals", json=meal() | {"day": str(TODAY)}).json()
+
+    assert body["local_date"] == str(TODAY)
+    assert not body["logged_at"].startswith(f"{TODAY}T12:00:00")  # unless run at noon
+
+
+def test_a_past_day_meal_can_be_saved_twice_edited_rated_and_removed(client: TestClient) -> None:
+    past = str(TODAY - timedelta(days=2))
+    body = meal() | {"day": past}
+    first = client.post("/api/v1/meals", json=body)
+    again = client.post("/api/v1/meals", json=body)
+    assert (first.status_code, again.status_code) == (201, 200)
+    assert again.json() == first.json()
+
+    entry = first.json()
+    link = url(entry)
+    edit = {"items": [{**EGG, "id": str(uuid.uuid4())}]}
+    assert client.put(link, json=edit).json()["local_date"] == past
+    assert client.put(f"{link}/rating", json={"rating": 4}).json()["rating"] == 4
+    assert client.delete(link).status_code == 204
+    assert day_meals(client, date.fromisoformat(past))["meals"] == []
+
+
+def test_a_future_day_is_refused_and_nothing_is_created(
+    client: TestClient, database: Database
+) -> None:
+    body = meal() | {"day": str(TODAY + timedelta(days=1))}
+
+    response = client.post("/api/v1/meals", json=body)
+
+    assert (response.status_code, response.json()["code"]) == (422, "future_date")
+    assert response.json()["errors"][0]["field"] == "body.day"
+    assert counts(database) == (0, 0)
+
+
+def test_a_future_day_is_refused_before_the_database_is_used() -> None:
+    # No database is configured: the refusal must not need one (AC-029).
+    unconnected = TestClient(create_app(make_settings()), headers={"Origin": ORIGIN})
+
+    response = unconnected.post(
+        "/api/v1/meals", json=meal() | {"day": str(TODAY + timedelta(days=1))}
+    )
 
     assert (response.status_code, response.json()["code"]) == (422, "future_date")
 

@@ -158,7 +158,8 @@ export function useItems(start: () => DraftItem[]) {
   }
 }
 
-export function useDraft(onSaved: () => void) {
+/** `day`: the past date being added to, if any. */
+export function useDraft(onSaved: () => void, day?: string) {
   // The ID is made with the draft: a save sent twice then stores one entry.
   const [id, setId] = useState(() => crypto.randomUUID())
   const list = useItems(() => [emptyItem()])
@@ -166,7 +167,7 @@ export function useDraft(onSaved: () => void) {
   const save = () =>
     list.save(
       async () => {
-        await createMeal({ id, items: list.items.map(filled) })
+        await createMeal({ id, items: list.items.map(filled), day })
         setId(crypto.randomUUID())
         list.reset()
         onSaved()
