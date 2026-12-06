@@ -1,3 +1,4 @@
+import app.ai.models  # noqa: F401
 import app.entries.models  # noqa: F401  (registers the tables on Base.metadata)
 import app.legacy_tables  # noqa: F401
 import app.saved_foods.models  # noqa: F401

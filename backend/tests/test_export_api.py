@@ -27,8 +27,8 @@ EXPORTED = {
     "saved_food": "id",
     "saved_food_item": "id",
 }
-# Left over from sign-in. It is not a record of the owner's, and holds secrets.
-NOT_EXPORTED = {"owner", "auth_session"}
+# Sign-in leftovers (secrets) and the AI cap counters and usage log (no meal text or photo).
+NOT_EXPORTED = {"owner", "auth_session", "ai_daily_counter", "ai_usage_log"}
 
 
 @pytest.fixture

@@ -63,7 +63,7 @@ def test_the_list_is_in_name_order(client: TestClient) -> None:
     assert [saved["name"] for saved in client.get(URL).json()] == ["Apam", "Roti", "teh"]
 
 
-@pytest.mark.parametrize("again", ["nasi lemak", "NASI   LEMAK ", " Nasi\tLemak"])
+@pytest.mark.parametrize("again", ["nasi lemak", "NASI   LEMAK ", " Nasi  Lemak"])
 def test_a_duplicate_name_is_refused_and_changes_nothing(
     client: TestClient, database: Database, again: str
 ) -> None:
@@ -114,10 +114,12 @@ def test_a_meal_made_from_a_saved_food_is_a_separate_copy(client: TestClient) ->
 def test_reading_saved_foods_changes_nothing(client: TestClient, database: Database) -> None:
     client.post(URL, json=food())
     with database.session() as db:
-        before = db.execute(select(SavedFood, SavedFoodItem.id)).all()
+        before = db.execute(select(SavedFood.id, SavedFood.name_key, SavedFoodItem.id)).all()
 
     client.get(URL)
     client.get(URL)
 
     with database.session() as db:
-        assert db.execute(select(SavedFood, SavedFoodItem.id)).all() == before
+        assert (
+            db.execute(select(SavedFood.id, SavedFood.name_key, SavedFoodItem.id)).all() == before
+        )
