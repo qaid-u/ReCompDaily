@@ -41,7 +41,7 @@ def database(settings: Settings) -> Database:
         db.execute(
             text(
                 "TRUNCATE auth_session, owner, target_set, day_setting, meal, meal_item,"
-                " weight_log, ai_daily_counter, ai_usage_log"
+                " weight_log, ai_daily_counter, ai_usage_log, saved_food_item, saved_food"
             )
         )
     return database

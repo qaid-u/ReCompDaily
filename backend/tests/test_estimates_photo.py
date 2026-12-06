@@ -92,4 +92,3 @@ def test_a_failed_estimate_keeps_nothing_and_counts() -> None:
 def test_clean_photo_rejects_a_non_jpeg_signature() -> None:
     with pytest.raises(BadPhoto):
         clean_photo(b"not an image")
-

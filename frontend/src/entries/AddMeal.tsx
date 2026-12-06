@@ -1,9 +1,12 @@
-import type { EstimatedItem, Meal } from '../api'
+import { getSavedFoods, type Item, type Meal } from '../api'
+import PickSaved from '../saved/PickSaved'
+import SaveMeal from '../saved/SaveMeal'
 import { PageTitle } from '../ui'
+import { useLoad } from '../useLoad'
 import EstimateMeal from './EstimateMeal'
 import ItemsForm from './ItemsForm'
 import RecentMeals from './RecentMeals'
-import type { Draft } from './useDraft'
+import { filled, type Draft } from './useDraft'
 
 export default function AddMeal({
   draft,
@@ -12,10 +15,14 @@ export default function AddMeal({
   draft: Draft & {
     discard: () => void
     dirty: boolean
-    fill: (items: EstimatedItem[]) => void
+    fill: (items: (Item & { flagged?: boolean })[]) => void
   }
   onRepeat: (meal: Meal) => void
 }) {
+  // A shortcut only: if the list cannot load, estimating and typing work as before.
+  const { state, reload } = useLoad(getSavedFoods)
+  const saved = state.status === 'ready' ? state.data : []
+  const free = !draft.saving && !draft.unsaved
   return (
     <>
       <PageTitle icon="plus">Add meal</PageTitle>
@@ -23,14 +30,22 @@ export default function AddMeal({
         Not saved yet. It is saved with the time you press Save.
       </p>
       {!draft.saving && !draft.unsaved && <RecentMeals onPick={onRepeat} />}
-      {!draft.saving && !draft.unsaved && (
-        <EstimateMeal dirty={draft.dirty} onUse={draft.fill} />
+      {free && (
+        <PickSaved
+          foods={saved}
+          dirty={draft.dirty}
+          onUse={(food) => draft.fill(food.items)}
+        />
+      )}
+      {free && (
+        <EstimateMeal dirty={draft.dirty} saved={saved} onUse={draft.fill} />
       )}
       <ItemsForm
         draft={draft}
         saveLabel="Save meal"
         onDiscard={draft.discard}
       />
+      <SaveMeal items={() => draft.items.map(filled)} onSaved={reload} />
     </>
   )
 }

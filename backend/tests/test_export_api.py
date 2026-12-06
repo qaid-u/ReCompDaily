@@ -24,6 +24,8 @@ EXPORTED = {
     "target_set": "effective_from",
     "day_setting": "local_date",
     "weight_log": "local_date",
+    "saved_food": "id",
+    "saved_food_item": "id",
 }
 # Left over from sign-in. It is not a record of the owner's, and holds secrets.
 NOT_EXPORTED = {"owner", "auth_session"}
@@ -51,6 +53,7 @@ def records(client: TestClient) -> None:
     for day, weight_kg in ((TODAY, "70.4"), (date(2026, 1, 1), "500")):
         client.put(f"/api/v1/weights/{day}", json={"weight_kg": weight_kg})
     client.delete(f"/api/v1/meals/{removed['id']}")
+    client.post("/api/v1/saved-foods", json={"name": "Nasi lemak", "items": [RICE, EGG]})
 
 
 def rows_by_table(document: Any) -> dict[str, list[dict[str, Any]]]:
@@ -61,6 +64,10 @@ def rows_by_table(document: Any) -> dict[str, list[dict[str, Any]]]:
         "target_set": document["target_sets"],
         "day_setting": document["day_settings"],
         "weight_log": document["weights"],
+        "saved_food": [
+            {k: v for k, v in f.items() if k != "items"} for f in document["saved_foods"]
+        ],
+        "saved_food_item": [item for f in document["saved_foods"] for item in f["items"]],
     }
 
 
@@ -119,6 +126,8 @@ def test_every_stored_row_and_column_is_in_the_export(
         "target_sets": 1,
         "day_settings": 1,
         "weights": 2,
+        "saved_foods": 1,
+        "saved_food_items": 2,
     }
 
 
@@ -132,6 +141,9 @@ def test_removed_records_and_overrides_are_included(client: TestClient, records:
     assert 'Nasi 饭 "=1+1"' in [item["name"] for item in items]
     # An unrated meal says so; a removed meal keeps its rating.
     assert [meal_["rating"] for meal_ in document["meals"]] == [None, 4]
+    saved = document["saved_foods"][0]
+    assert (saved["name"], saved["name_key"]) == ("Nasi lemak", "nasi lemak")
+    assert [item["name"] for item in saved["items"]] == ["Rice", "Egg"]
     assert document["weights"] == [
         {"local_date": "2026-01-01", "weight_kg": "500.00"},
         {"local_date": str(TODAY), "weight_kg": "70.40"},
@@ -143,11 +155,11 @@ def test_the_file_describes_itself_and_is_a_download(client: TestClient) -> None
 
     document = response.json()
     exported_at = datetime.fromisoformat(document["exported_at"])
-    assert (document["format"], document["version"]) == ("recomp-export", 2)
+    assert (document["format"], document["version"]) == ("recomp-export", 3)
     assert document["time_zone"] == "Asia/Kuala_Lumpur"
-    lists = ("meals", "target_sets", "day_settings", "weights")
-    assert document["counts"] == dict.fromkeys((*lists, "meal_items"), 0)
-    assert [document[name] for name in lists] == [[], [], [], []]
+    lists = ("meals", "target_sets", "day_settings", "weights", "saved_foods")
+    assert document["counts"] == dict.fromkeys((*lists, "meal_items", "saved_food_items"), 0)
+    assert [document[name] for name in lists] == [[], [], [], [], []]
     assert response.headers["content-type"] == "application/json"
     assert response.headers["content-disposition"] == (
         f'attachment; filename="recomp-export-{exported_at.date()}.json"'
