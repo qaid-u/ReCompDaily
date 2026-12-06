@@ -31,7 +31,7 @@ _RESERVE = text(
 _LOG = text(
     """
     INSERT INTO ai_usage_log (local_date, provider, model, input_type, status)
-    VALUES (:day, :provider, :model, 'text', 'reserved') RETURNING id
+    VALUES (:day, :provider, :model, :input_type, 'reserved') RETURNING id
     """
 )
 _FINISH = text(
@@ -44,7 +44,9 @@ _FINISH = text(
 
 
 class Meter(Protocol):
-    def reserve(self, day: date, limit: int, provider: str, model: str) -> UUID | None:
+    def reserve(
+        self, day: date, limit: int, provider: str, model: str, input_type: str = "text"
+    ) -> UUID | None:
         """A log ID once a call is reserved, None at the cap. Raises when it cannot tell."""
         ...
 
@@ -63,13 +65,17 @@ class DbMeter:
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    def reserve(self, day: date, limit: int, provider: str, model: str) -> UUID | None:
+    def reserve(
+        self, day: date, limit: int, provider: str, model: str, input_type: str = "text"
+    ) -> UUID | None:
         if limit < 1:  # the statement below would insert the first row whatever the limit
             return None
         with self._database.session() as db, db.begin():
             if db.execute(_RESERVE, {"day": day, "limit": limit}).first() is None:
                 return None
-            row = db.execute(_LOG, {"day": day, "provider": provider, "model": model}).scalar_one()
+            row = db.execute(
+                _LOG, {"day": day, "provider": provider, "model": model, "input_type": input_type}
+            ).scalar_one()
             return UUID(str(row))
 
     def finish(
