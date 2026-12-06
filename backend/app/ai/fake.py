@@ -1,5 +1,6 @@
 from typing import Literal
 
+from app.ai.gemini import GeminiProvider
 from app.ai.provider import (
     EstimateProvider,
     MealInput,
@@ -35,8 +36,12 @@ class FakeProvider:
 
 
 def build_provider(settings: Settings) -> EstimateProvider:
+    if settings.ai_provider == "gemini":
+        if settings.ai_provider_key is None or not settings.ai_model:
+            raise RuntimeError("AI_PROVIDER_KEY and AI_MODEL are needed for gemini")
+        return GeminiProvider(settings.ai_provider_key, settings.ai_model)
     if settings.ai_provider != "fake":
-        raise RuntimeError("only the fake AI provider exists so far")
+        raise RuntimeError("unknown AI provider")
     if settings.app_env == "production":
         raise RuntimeError("the fake AI provider is not allowed in production")
     return FakeProvider()

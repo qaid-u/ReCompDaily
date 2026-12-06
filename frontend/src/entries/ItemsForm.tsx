@@ -103,6 +103,12 @@ export default function ItemsForm({
           <legend className="col-span-full float-left w-full font-extrabold">
             Item {index + 1}
           </legend>
+          {item.flagged && (
+            <p role="status" className="col-span-full font-bold">
+              Check values: the calories do not match the protein, carbs and
+              fat.
+            </p>
+          )}
           {ITEM_FIELDS.map((field) => {
             const id = `item-${item.id}-${field}`
             const error = failure?.fields[`${index}.${field}`]

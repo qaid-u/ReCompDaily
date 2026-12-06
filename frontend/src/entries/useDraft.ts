@@ -193,7 +193,7 @@ export function useDraft(onSaved: () => void) {
     list.items.some((item) => ITEM_FIELDS.some((field) => item[field] !== ''))
 
   /** A copy of an earlier meal's items. Nothing is saved until Save. */
-  function fill(from: Item[]) {
+  function fill(from: (Item & { flagged?: boolean })[]) {
     if (list.saving || list.unsaved) return
     setId(crypto.randomUUID())
     list.replace(
@@ -205,6 +205,7 @@ export function useDraft(onSaved: () => void) {
               ? source[field]
               : trimDecimal(source[field])
         }
+        if (source.flagged) item.flagged = true
         return item
       }),
     )
