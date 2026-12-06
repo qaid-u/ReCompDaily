@@ -9,8 +9,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      // A new version waits instead of replacing a page that may hold a draft.
-      registerType: 'prompt',
+      // A new version takes over by itself: with no update prompt in the app, waiting left the owner on the old screens.
+      registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'ReComp',
