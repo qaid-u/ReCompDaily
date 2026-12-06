@@ -177,6 +177,16 @@ export const estimateMeal = (text: string) =>
 export const estimatePhoto = (photo: Blob) =>
   request<{ items: EstimatedItem[] }>('/estimates/photo', photo, 'POST', 35_000)
 
+export type AiUsage = {
+  today: number
+  limit: number
+  tokens_in_today: number
+  tokens_out_today: number
+  tokens_in_total: number
+  tokens_out_total: number
+}
+export const getAiUsage = () => request<AiUsage>('/ai-usage')
+
 export const getMeal = (id: string) => request<Meal>(`/meals/${id}`)
 
 /** Replaces the entry's items with these, in this order. */

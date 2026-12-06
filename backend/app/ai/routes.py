@@ -4,6 +4,8 @@ from collections.abc import Callable
 from datetime import datetime
 
 from fastapi import FastAPI, Request
+from pydantic import BaseModel
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
@@ -14,6 +16,7 @@ from app.ai.photo import MAX_BYTES, BadPhoto, clean_photo
 from app.ai.provider import EstimateProvider, MealInput, ProviderError, ProviderTimeout
 from app.ai.usage import Meter
 from app.config import Settings
+from app.db import Database
 from app.entries.service import ZONE
 from app.errors import problem
 
@@ -101,3 +104,41 @@ def register_ai_routes(
         except BadPhoto:
             return problem(422, "photo_invalid", "The photo could not be read")
         return await run_in_threadpool(run, MealInput(image=image), "photo")
+
+
+class AiUsage(BaseModel):
+    today: int  # calls reserved today (failures count)
+    limit: int  # 0 means AI is off
+    tokens_in_today: int
+    tokens_out_today: int
+    tokens_in_total: int
+    tokens_out_total: int
+
+
+_USAGE = text(
+    """
+    SELECT
+      COALESCE((SELECT attempts FROM ai_daily_counter WHERE local_date = :day), 0),
+      COALESCE(SUM(tokens_in) FILTER (WHERE local_date = :day), 0),
+      COALESCE(SUM(tokens_out) FILTER (WHERE local_date = :day), 0),
+      COALESCE(SUM(tokens_in), 0),
+      COALESCE(SUM(tokens_out), 0)
+    FROM ai_usage_log
+    """
+)
+
+
+def register_ai_usage_route(app: FastAPI, settings: Settings, database: Database) -> None:
+    @app.get("/api/v1/ai-usage")
+    def ai_usage() -> AiUsage:
+        """Read-only counts for the Add meal screen. Changes nothing."""
+        with database.session() as db:
+            row = db.execute(_USAGE, {"day": datetime.now(ZONE).date()}).one()
+        return AiUsage(
+            today=int(row[0]),
+            limit=settings.ai_daily_call_limit,
+            tokens_in_today=int(row[1]),
+            tokens_out_today=int(row[2]),
+            tokens_in_total=int(row[3]),
+            tokens_out_total=int(row[4]),
+        )
