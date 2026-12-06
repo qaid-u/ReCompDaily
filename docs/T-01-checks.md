@@ -30,7 +30,7 @@ A throwaway script in the scratchpad, outside the repository, calling Gemini wit
 | Check | Status |
 |---|---|
 | Malaysia | Listed on aistudio.google.com/docs/available-regions; the page does not mention the free tier. Confirm at signup. |
-| Model | `gemini-2.5-flash-lite` (owner, 2026-12-06). **Check first that a new key can call it** (access was read as limited to past users); fallback `gemini-3.5-flash-lite`. Then image + schema, output cap, and accuracy on fake meal photos. |
+| Model | `gemini-3.5-flash-lite` (owner, 2026-12-06), Stable, no access restriction shown. Fallback `gemini-2.5-flash-lite` (access limited to past users). Check: image + schema, default and chosen thinking level, output cap (thinking tokens count), and accuracy on fake meal photos. |
 | Free quota | Unverified. Read the limits in AI Studio; Google says they are not guaranteed. |
 | Image + JSON schema | Schema supported (`minLength`/`maxLength` ignored); with images unverified. Needs one live call with a fake meal photo. |
 | Data terms | Free tier: input used to improve products, may be human-reviewed, no retention period stated. **Fake data only.** Owner to confirm the business-use wording does not block a personal app. |
