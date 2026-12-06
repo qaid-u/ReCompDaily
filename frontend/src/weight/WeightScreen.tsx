@@ -104,6 +104,7 @@ function WeightLog({ initial }: { initial: Weights }) {
               if (saving) return
               setWeight(event.target.value)
               setSaved(false)
+              setFailure((current) => (current?.weight ? null : current))
             }}
           />
           {failure?.weight && (
@@ -128,6 +129,7 @@ function WeightLog({ initial }: { initial: Weights }) {
               if (saving) return
               setDate(event.target.value)
               setSaved(false)
+              setFailure((current) => (current?.date ? null : current))
             }}
           />
           {failure?.date && (

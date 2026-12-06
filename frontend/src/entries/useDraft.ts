@@ -57,9 +57,20 @@ function toFailure(error: unknown, otherwise: () => string): Failure {
   return failure
 }
 
+const sameItems = (a: DraftItem[], b: DraftItem[]) =>
+  a.length === b.length &&
+  a.every(
+    (item, at) =>
+      item.id === b[at].id &&
+      ITEM_FIELDS.every((field) => item[field] === b[at][field]),
+  )
+
 /** A list of items and the state of the save that sends it. */
 export function useItems(start: () => DraftItem[]) {
   const [items, setItems] = useState(start)
+  const [initial, setInitial] = useState(items)
+  // A try got no clear refusal, so it may have been stored.
+  const [doubt, setDoubt] = useState(false)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
   // A save was tried and not confirmed. Unlike `failure`, this lasts until a save
@@ -74,6 +85,13 @@ export function useItems(start: () => DraftItem[]) {
         at === index ? typed(item, field, value) : item,
       ),
     )
+    // `general` keeps its identity, so that typing does not move the focus.
+    setFailure((current) => {
+      if (!current) return current
+      const fields = { ...current.fields }
+      delete fields[`${index}.${field}`]
+      return { ...current, fields }
+    })
   }
 
   // Errors point at item numbers, so they are dropped when the numbers move.
@@ -93,9 +111,13 @@ export function useItems(start: () => DraftItem[]) {
     try {
       await send()
       setUnsaved(false)
+      setDoubt(false)
     } catch (error) {
       // A failed save is never retried by itself.
       setUnsaved(true)
+      if (!(error instanceof ApiError) || error.errors.length === 0) {
+        setDoubt(true)
+      }
       setFailure(toFailure(error, () => explain(error)))
     } finally {
       setSaving(false)
@@ -106,20 +128,26 @@ export function useItems(start: () => DraftItem[]) {
     items,
     saving,
     failure,
-    unsaved,
+    // A refused save of what is already saved leaves nothing to keep.
+    unsaved: unsaved && (doubt || !sameItems(items, initial)),
     change,
     save,
     /** Replaces the whole list, as a new draft. */
     replace: (next: DraftItem[]) => {
       setItems(next)
+      setInitial(next)
       setFailure(null)
       setUnsaved(false)
+      setDoubt(false)
     },
     /** Back to one empty item, with nothing left unsaved. */
     reset: () => {
-      setItems([emptyItem()])
+      const next = [emptyItem()]
+      setItems(next)
+      setInitial(next)
       setFailure(null)
       setUnsaved(false)
+      setDoubt(false)
     },
     addItem: () => {
       if (items.length < MAX_ITEMS) moveItems([...items, emptyItem()])

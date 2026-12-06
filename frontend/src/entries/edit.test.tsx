@@ -313,3 +313,22 @@ test('an edit that ends after you reach today makes it read again', async () => 
   expect(screen.getByText('✓ Changes saved')).toBeDefined()
   expect(window.location.hash).toBe('#today')
 })
+
+test('a refused save leaves nothing unsaved once the value is put back', async () => {
+  await openEdit()
+  reply(
+    `PUT /meals/${ID}`,
+    problem('invalid', ['body.items.0.quantity', 'Too large']),
+  )
+
+  type(1, 'Quantity', '99999999')
+  press('Save changes')
+  await screen.findByText('Too large')
+  type(1, 'Quantity', '150')
+
+  expect(screen.queryByText('Too large')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Discard changes' })).toBeNull()
+  go('#today')
+  await screen.findByRole('heading', { name: 'Today' })
+  expect(screen.queryByRole('link', { name: /Not saved/ })).toBeNull()
+})
