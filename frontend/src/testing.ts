@@ -44,7 +44,10 @@ export function startFakeApi() {
     'fetch',
     vi.fn(async (url: string, init: RequestInit) => {
       const key = `${init.method ?? 'GET'} ${url.replace('/api/v1', '')}`
-      calls.push({ key, body: init.body && JSON.parse(init.body as string) })
+      calls.push({
+        key,
+        body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body,
+      })
       const listed = replies[key]
       if (!listed) throw new TypeError('network error')
       const { status = 200, body } =

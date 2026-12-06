@@ -4,6 +4,7 @@ The key goes in a header, never the URL, and no error text carries the provider'
 The model name is the only setting the request takes from the environment besides the key.
 """
 
+import base64
 import json
 import urllib.error
 import urllib.request
@@ -25,11 +26,20 @@ class GeminiProvider:
         self._model = model
 
     def estimate(self, meal: MealInput) -> ProviderResult:
-        if meal.text is None:
-            raise ProviderError("photos are not supported yet")  # T-10
+        if meal.text is not None:
+            part: dict[str, object] = {"text": meal.text}
+        elif meal.image is not None:
+            part = {
+                "inlineData": {
+                    "mimeType": "image/jpeg",
+                    "data": base64.b64encode(meal.image).decode(),
+                }
+            }
+        else:
+            raise ProviderError("nothing to estimate")
         body = {
             "systemInstruction": {"parts": [{"text": INSTRUCTION}]},
-            "contents": [{"role": "user", "parts": [{"text": meal.text}]}],
+            "contents": [{"role": "user", "parts": [part]}],
             "generationConfig": {
                 "responseMimeType": "application/json",
                 "responseJsonSchema": SCHEMA,

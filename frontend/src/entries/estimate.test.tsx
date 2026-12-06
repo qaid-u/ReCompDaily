@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../App'
 import {
   calls,
@@ -133,4 +133,35 @@ test('the button waits for some text', async () => {
     (screen.getByRole('button', { name: 'Estimate' }) as HTMLButtonElement)
       .disabled,
   ).toBe(true)
+})
+
+vi.mock('./photo', () => ({
+  shrinkPhoto: async () => new Blob(['jpeg'], { type: 'image/jpeg' }),
+}))
+
+test('a photo is shrunk, sent as a JPEG, and fills the form', async () => {
+  reply('POST /estimates/photo', { body: { items: [item] } })
+  await openAdd()
+
+  const file = new File(['raw'], 'meal.heic', { type: 'image/heic' })
+  fireEvent.change(screen.getByLabelText('Meal photo'), {
+    target: { files: [file] },
+  })
+
+  await screen.findByDisplayValue('Roti canai')
+  const sent = calls.find((c) => c.key === 'POST /estimates/photo')?.body
+  expect((sent as Blob).type).toBe('image/jpeg')
+})
+
+test('a rejected photo keeps the page usable and says to type the meal', async () => {
+  reply('POST /estimates/photo', problem('photo_invalid'))
+  await openAdd()
+
+  fireEvent.change(screen.getByLabelText('Meal photo'), {
+    target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] },
+  })
+
+  expect((await screen.findByRole('alert')).textContent).toMatch(
+    /could not be used/,
+  )
 })

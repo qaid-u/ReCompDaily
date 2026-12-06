@@ -53,6 +53,7 @@ def test_route_inventory_is_known() -> None:
         ("/api/v1/weights", ["GET"]),
         ("/api/v1/weights/{day}", ["PUT"]),
         ("/api/v1/estimates", ["POST"]),
+        ("/api/v1/estimates/photo", ["POST"]),
     ]
 
 

@@ -75,10 +75,12 @@ async function send<T>(
       method,
       cache: 'no-store',
       signal: AbortSignal.timeout(timeout),
-      ...(body !== undefined && {
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      }),
+      ...(body instanceof Blob
+        ? { headers: { 'Content-Type': body.type }, body }
+        : body !== undefined && {
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          }),
     })
     // A removal is answered with no content.
     data = response.status === 204 ? undefined : await response.json()
@@ -166,6 +168,10 @@ export type EstimatedItem = Item & { flagged: boolean }
 /** A draft from meal text. Saves nothing. The server allows the provider 30 seconds. */
 export const estimateMeal = (text: string) =>
   request<{ items: EstimatedItem[] }>('/estimates', { text }, 'POST', 35_000)
+
+/** A draft from a JPEG (see shrinkPhoto). Nothing is stored; the server keeps no photo. */
+export const estimatePhoto = (photo: Blob) =>
+  request<{ items: EstimatedItem[] }>('/estimates/photo', photo, 'POST', 35_000)
 
 export const getMeal = (id: string) => request<Meal>(`/meals/${id}`)
 

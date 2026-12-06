@@ -3,12 +3,14 @@ import time
 from collections.abc import Callable
 from datetime import datetime
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 
 from app.ai.estimate import BadOutput, Estimate, EstimateRequest, read_output
 from app.ai.fake import build_provider
+from app.ai.photo import MAX_BYTES, BadPhoto, clean_photo
 from app.ai.provider import EstimateProvider, MealInput, ProviderError, ProviderTimeout
 from app.ai.usage import Meter
 from app.config import Settings
@@ -26,9 +28,8 @@ def register_ai_routes(
 ) -> None:
     provider: EstimateProvider | None = None
 
-    @app.post("/api/v1/estimates", response_model=Estimate)
-    def estimate(request: EstimateRequest) -> Estimate | JSONResponse:
-        """A draft from meal text. Saves nothing. Each call is reserved first and never retried."""
+    def run(meal: MealInput, input_type: str) -> Estimate | JSONResponse:
+        """Reserve one call, make it once, check the answer. Never retried."""
         nonlocal provider
         if settings.ai_daily_call_limit == 0:  # 0 disables AI
             return problem(503, "ai_disabled", "AI estimates are turned off")
@@ -42,6 +43,7 @@ def register_ai_routes(
                 settings.ai_daily_call_limit,
                 settings.ai_provider,
                 settings.ai_model,
+                input_type,
             )
         except SQLAlchemyError:
             # Not knowing the count means no call: the cap fails closed.
@@ -59,7 +61,7 @@ def register_ai_routes(
             return round((time.monotonic() - started) * 1000)
 
         try:
-            result = provider.estimate(MealInput(text=request.text))
+            result = provider.estimate(meal)
         except ProviderTimeout:
             meter.finish(log_id, "timeout", took(), error_code="timeout")
             return problem(504, "estimate_timeout", "The estimate took too long")
@@ -75,3 +77,27 @@ def register_ai_routes(
             return problem(502, "estimate_invalid", "The estimate could not be used")
         meter.finish(log_id, "ok", took(), result.tokens_in, result.tokens_out)
         return draft
+
+    @app.post("/api/v1/estimates", response_model=Estimate)
+    def estimate(request: EstimateRequest) -> Estimate | JSONResponse:
+        """A draft from meal text. Saves nothing."""
+        return run(MealInput(text=request.text), "text")
+
+    @app.post("/api/v1/estimates/photo", response_model=Estimate)
+    async def estimate_photo(request: Request) -> Estimate | JSONResponse:
+        """A draft from a JPEG body. Checked first, kept only in memory, never saved."""
+        if request.headers.get("content-type") != "image/jpeg":
+            return problem(415, "photo_invalid", "The photo must be a JPEG")
+        declared = request.headers.get("content-length")
+        if declared is not None and (not declared.isdigit() or int(declared) > MAX_BYTES):
+            return problem(413, "photo_too_large", "The photo is too large")
+        data = bytearray()
+        async for chunk in request.stream():  # the real size counts, not the declared one
+            data += chunk
+            if len(data) > MAX_BYTES:
+                return problem(413, "photo_too_large", "The photo is too large")
+        try:
+            image = await run_in_threadpool(clean_photo, bytes(data))
+        except BadPhoto:
+            return problem(422, "photo_invalid", "The photo could not be read")
+        return await run_in_threadpool(run, MealInput(image=image), "photo")

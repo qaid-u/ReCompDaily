@@ -1,11 +1,17 @@
 // A draft from a description (FR-009). Nothing is saved: the items go into the form below,
 // where they are edited and saved like any typed meal.
-import { useState } from 'react'
-import { ApiError, estimateMeal, type EstimatedItem } from '../api'
+import { useRef, useState } from 'react'
+import {
+  ApiError,
+  estimateMeal,
+  estimatePhoto,
+  type EstimatedItem,
+} from '../api'
 import Button from '../effects/Button'
 import { IconText } from '../icons'
 import { useOnline } from '../online'
 import { ErrorText } from '../ui'
+import { shrinkPhoto } from './photo'
 
 const MAX_TEXT = 500
 
@@ -15,6 +21,10 @@ const FAILURE: Record<string, string> = {
     "Today's estimates are used up. They reset at midnight, Malaysia time. Enter the meal by hand below.",
   estimate_timeout:
     'The estimate took too long. What you typed is kept. Enter the meal by hand below.',
+  photo_invalid:
+    'That photo could not be used. Try another, or enter the meal by hand below.',
+  photo_too_large:
+    'That photo is too large. Try another, or enter the meal by hand below.',
   unreachable: 'Could not reach the app. Enter the meal by hand below.',
 }
 
@@ -33,13 +43,24 @@ export default function EstimateMeal({
   // An estimate that waits for the owner to agree that it replaces what they typed.
   const [pending, setPending] = useState<EstimatedItem[] | null>(null)
 
+  const picker = useRef<HTMLInputElement>(null)
+
   async function estimate() {
     if (busy || !text.trim()) return
+    await run(() => estimateMeal(text.trim()))
+  }
+
+  async function estimateFrom(file: File | undefined) {
+    if (busy || !file) return
+    await run(async () => estimatePhoto(await shrinkPhoto(file)))
+  }
+
+  async function run(ask: () => Promise<{ items: EstimatedItem[] }>) {
     setBusy(true)
     setError(null)
     setPending(null)
     try {
-      const { items } = await estimateMeal(text.trim())
+      const { items } = await ask()
       if (dirty) setPending(items)
       else onUse(items)
     } catch (failure) {
@@ -70,12 +91,31 @@ export default function EstimateMeal({
         onChange={(event) => setText(event.target.value)}
       />
       <p className="text-sm text-(--rc-text-muted)">
-        An AI guess to check and edit. Your words are sent to Google&apos;s free
-        Gemini service, which may use them to improve its products, so use fake
-        or non-sensitive meals only.
+        An AI guess to check and edit. Your words or photo are sent to
+        Google&apos;s free Gemini service, which may use them to improve its
+        products, so use fake or non-sensitive meals only, with no faces,
+        documents or screens in a photo.
       </p>
       <Button disabled={busy || !online || !text.trim()} onClick={estimate}>
         <IconText icon="check">{busy ? 'Estimating…' : 'Estimate'}</IconText>
+      </Button>
+      <input
+        ref={picker}
+        type="file"
+        accept="image/*"
+        aria-label="Meal photo"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = '' // the photo is not kept in the page
+          void estimateFrom(file)
+        }}
+      />
+      <Button
+        disabled={busy || !online}
+        onClick={() => picker.current?.click()}
+      >
+        <IconText icon="plus">Estimate from a photo</IconText>
       </Button>
       {error && (
         <div role="alert">

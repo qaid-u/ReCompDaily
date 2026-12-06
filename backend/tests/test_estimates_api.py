@@ -48,7 +48,9 @@ class MemoryMeter:
         self.broken = broken
         self.finished: list[tuple[Status, str | None]] = []
 
-    def reserve(self, day: date, limit: int, provider: str, model: str) -> UUID | None:
+    def reserve(
+        self, day: date, limit: int, provider: str, model: str, input_type: str = "text"
+    ) -> UUID | None:
         if self.broken:
             raise OperationalError("select", {}, Exception("down"))
         if self.used >= limit:
