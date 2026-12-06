@@ -72,6 +72,7 @@ def test_api_responses_are_no_store(method: str) -> None:
     response = TestClient(probed).request(method, PROBE, headers={"Origin": ORIGIN})
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
 
 
 @pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])

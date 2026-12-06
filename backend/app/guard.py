@@ -29,7 +29,9 @@ class RequestGuard:
 
         async def send_no_store(message: Message) -> None:
             if message["type"] == "http.response.start":
-                MutableHeaders(scope=message)["Cache-Control"] = "no-store"
+                headers = MutableHeaders(scope=message)
+                headers["Cache-Control"] = "no-store"
+                headers["X-Content-Type-Options"] = "nosniff"  # no guessing a reply is a page
             await send(message)
 
         if scope["method"] not in SAFE_METHODS:
