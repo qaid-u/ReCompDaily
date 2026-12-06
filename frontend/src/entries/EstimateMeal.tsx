@@ -11,6 +11,10 @@ const MAX_TEXT = 500
 
 const FAILURE: Record<string, string> = {
   ai_disabled: 'Estimates are turned off. Enter the meal by hand below.',
+  ai_cap_reached:
+    "Today's estimates are used up. They reset at midnight, Malaysia time. Enter the meal by hand below.",
+  estimate_timeout:
+    'The estimate took too long. What you typed is kept. Enter the meal by hand below.',
   unreachable: 'Could not reach the app. Enter the meal by hand below.',
 }
 

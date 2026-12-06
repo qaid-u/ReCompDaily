@@ -74,7 +74,12 @@ test('typing a value clears the flag on that item', async () => {
   expect(screen.queryByText(/^Check values:/)).toBeNull()
 })
 
-test.each(['estimate_invalid', 'estimate_timeout', 'ai_disabled'])(
+test.each([
+  'estimate_invalid',
+  'estimate_timeout',
+  'ai_disabled',
+  'ai_cap_reached',
+])(
   'a failed estimate (%s) leaves manual entry open and tries once',
   async (code) => {
     reply('POST /estimates', problem(code))
@@ -88,6 +93,18 @@ test.each(['estimate_invalid', 'estimate_timeout', 'ai_disabled'])(
     expect(screen.getByRole('group', { name: 'Item 1' })).toBeDefined()
   },
 )
+
+test('at the cap the message gives the reset time and the text is kept', async () => {
+  reply('POST /estimates', problem('ai_cap_reached'))
+  await openAdd()
+
+  describe('roti canai')
+
+  await screen.findByText(/reset at midnight, Malaysia time/)
+  expect(
+    (screen.getByLabelText('What did you eat?') as HTMLTextAreaElement).value,
+  ).toBe('roti canai')
+})
 
 test('an estimate asks before it replaces what was typed', async () => {
   reply('POST /estimates', { body: { items: [item] } })
