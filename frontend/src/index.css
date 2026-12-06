@@ -87,6 +87,9 @@
     @apply mr-1.5 rounded-[20px] border-3 border-(--rc-border) bg-(--rc-surface) p-4;
     box-shadow: 6px 6px 0 var(--rc-accent);
   }
+  .step {
+    @apply mr-1 inline-grid size-7 place-items-center rounded-full bg-(--rc-accent) text-sm font-extrabold;
+  }
   .card {
     @apply rounded-[20px] border-2 border-(--rc-border) bg-(--rc-surface) p-4;
   }

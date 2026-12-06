@@ -139,6 +139,9 @@ test('saving as a reusable meal sends the typed items and logs nothing', async (
   })
   fireEvent.change(screen.getByLabelText(/^Unit/), { target: { value: 'g' } })
 
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Save this as a reusable meal' }),
+  )
   const section = screen.getByRole('region', { name: 'Save as reusable meal' })
   fireEvent.change(within(section).getByLabelText('Name'), {
     target: { value: ' Nasi lemak ' },
@@ -166,6 +169,9 @@ test('a duplicate name is explained and the typed meal is kept', async () => {
   fireEvent.change(screen.getAllByLabelText('Name')[0], {
     target: { value: 'Rice' },
   })
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Save this as a reusable meal' }),
+  )
   const section = screen.getByRole('region', { name: 'Save as reusable meal' })
   fireEvent.change(within(section).getByLabelText('Name'), {
     target: { value: 'roti' },
