@@ -100,25 +100,29 @@ export default function EstimateMeal({
   return (
     <section aria-labelledby="estimate-meal" className="card mt-3 space-y-2">
       <h2 id="estimate-meal" className="text-lg">
-        <IconText icon="plus">Describe it instead</IconText>
+        Describe or photograph it
       </h2>
       <label htmlFor="estimate-text">What did you eat?</label>
       <textarea
         id="estimate-text"
         className="field"
-        rows={2}
+        rows={3}
+        placeholder="For example: 2 eggs and a slice of toast"
         maxLength={MAX_TEXT}
         value={text}
         disabled={busy}
         onChange={(event) => setText(event.target.value)}
       />
       <p className="text-sm text-(--rc-text-muted)">
-        An AI guess to check and edit. Your words or photo are sent to
-        Google&apos;s free Gemini service, which may use them to improve its
-        products, so use fake or non-sensitive meals only, with no faces,
-        documents or screens in a photo.
+        An AI guess that you check and edit below. Sent to Google&apos;s free
+        Gemini service, which may use it to improve its products: fake or
+        non-sensitive meals only, no faces or documents in photos.
       </p>
-      <Button disabled={busy || !online || !text.trim()} onClick={estimate}>
+      <Button
+        variant="primary"
+        disabled={busy || !online || !text.trim()}
+        onClick={estimate}
+      >
         <IconText icon="check">{busy ? 'Estimating…' : 'Estimate'}</IconText>
       </Button>
       <input
@@ -137,7 +141,7 @@ export default function EstimateMeal({
         disabled={busy || !online}
         onClick={() => picker.current?.click()}
       >
-        <IconText icon="plus">Estimate from a photo</IconText>
+        <IconText icon="plus">Or estimate from a photo</IconText>
       </Button>
       {error && (
         <div role="alert">

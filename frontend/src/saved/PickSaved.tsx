@@ -19,7 +19,14 @@ export default function PickSaved({
   const [query, setQuery] = useState('')
   // A food waiting for the owner to agree that it replaces what they typed.
   const [pending, setPending] = useState<SavedFood | null>(null)
-  if (foods.length === 0) return null
+  if (foods.length === 0) {
+    return (
+      <p className="card mt-3 text-(--rc-text-muted)">
+        No saved foods yet. After adding a meal, use &quot;Save this as a
+        reusable meal&quot; to find it here next time.
+      </p>
+    )
+  }
   const key = nameKey(query)
   const shown = foods.filter((food) => food.name_key.includes(key))
 
