@@ -69,14 +69,16 @@ export default function TargetsForm({ initial }: { initial: Target | null }) {
     hasOverride(initialValues(initial)),
   )
 
+  // `general` is new for each failed save and kept while errors are typed away.
+  const general = failure?.general
   useEffect(() => {
-    if (!failure) return
+    if (!general) return
     const invalid = form.current?.querySelector<HTMLElement>(
       '[aria-invalid="true"]',
     )
     // A message about the whole form comes first, then the first marked field.
-    ;(failure.general.length > 0 ? summary.current : invalid)?.focus()
-  }, [failure])
+    ;(general.length > 0 ? summary.current : invalid)?.focus()
+  }, [general])
 
   function change(name: string, value: string) {
     // The reply replaces the form, so an edit made during a save would be lost.
@@ -84,6 +86,12 @@ export default function TargetsForm({ initial }: { initial: Target | null }) {
     if (saving) return
     setValues((current) => ({ ...current, [name]: value }))
     setSaved(false)
+    setFailure((current) => {
+      if (!current) return current
+      const fields = { ...current.fields }
+      delete fields[name]
+      return { ...current, fields }
+    })
   }
 
   async function submit(event: React.FormEvent) {
