@@ -206,7 +206,7 @@ Acceptance covers each item's bucket; rules marked [CONFIRM] elsewhere remain op
 ## §7 Architecture (APPROVED WITH CHECKS)
 Approved 2026-11-25, subject to the terms checks (Vercel and AI provider, including whether this use qualifies) before real data is stored or sent to AI, and the T-01 technical checks. A failed check reopens that choice. Numeric settings, added bounds and unresolved questions are not yet confirmed.
 
-**Owner decisions on the terms (2026-11-25):** (1) Vercel: opt out of model training. The terms say this is possible in Team account settings; completion is not yet confirmed, and exact steps are unverified. The opt-out does not remove Vercel's other rights to content or system data. (2) AI provider: I judge that this app qualifies for use despite the "not for consumer use" term. The provider has not confirmed this. T-01 technical checks still apply.
+**Owner decisions on the terms (2026-11-25):** (1) Vercel: opt out of model training. The terms say this is possible in Team account settings; completion is not yet confirmed, and exact steps are unverified. The opt-out does not remove Vercel's other rights to content or system data. (2) AI provider: I judge that this app qualifies for use despite the "not for consumer use" term. The provider has not confirmed this. (That judgement was about Groq; on 2026-12-06 the owner chose Gemini Free instead, see AI provider below, and the judgement has not been made again for Google's terms.) T-01 technical checks still apply.
 
 Provider facts come from official pages read through a research helper on 2026-11-25; recheck in T-01. All numeric settings are [CONFIRM].
 
@@ -259,10 +259,10 @@ Phone PWA ──HTTPS, same origin──> FastAPI ──> Supabase Postgres
 Main risk of A: those content terms may conflict with limiting third-party use. Read them before storing real data.
 
 **AI provider**
-- Recommend, conditionally: Groq Free. Its agreement bars training on inputs without permission and its docs say inference data isn't retained by default; reliability/abuse logs may be kept 30 days (opt-out available). Data location is US. Candidate: `qwen/qwen3.8-27b`.
-- Alternative: Gemini paid tier; not RM0 (US$5 minimum purchase shown).
-- Main risk: Groq says its services are "not for consumer use"; Gemini limits use to professional or business purposes. Whether this app qualifies is unresolved. Groq's free quota, image + strict schema, and Malaysian-food quality are unverified.
-- Not proposed: Gemini Free. Its terms say not to submit personal information, allow human review, and carry the business-use limit. Accepting training risk doesn't remove these.
+- **Chosen (owner, 2026-12-06, replaces Groq as the recommendation): Gemini API free tier**, Google AI Studio, no payment method. Malaysia is on Google's available-regions list; the page does not mention the free tier, so check at signup. **Model (owner, 2026-12-06): `gemini-3.5-flash-lite`**: free, image input, listed as Stable, minimal thinking by default (set `thinking_level` explicitly). Avoid `gemini-3.1-flash-lite` (shuts down 2027-05-07), preview models and 2.5 models. `gemini-3.6-flash` is an untested fallback: its image input is not stated on the pricing page. Structured output takes a JSON schema (`minLength` and `maxLength` are ignored, and large nested schemas can fail), so Pydantic bounds stay the real check. Image plus schema together is unverified.
+- **Terms the owner accepts with this choice:** free-tier input is used to improve Google's products and may be read by human reviewers, and Google says not to submit sensitive data. No retention period is stated for unpaid use. Because of this, **only fake or non-sensitive meals and photos may be sent**, and photos must contain no faces, documents or screens. Owner to confirm that the business-use wording in the terms does not block a personal app (unresolved, as it was for Groq). Free quotas are "not guaranteed"; read the real limits in AI Studio.
+- Fallbacks, same adapter (`AI_PROVIDER`): Cloudflare Workers AI (free 10,000 Neurons a day; it says it does not train on customer content and keeps inputs only until the response; only `kimi-k2.6` is described with both vision and structured outputs; Malaysia: no restriction found) and Groq Free (no training or default retention; `qwen/qwen3.8-27b` is Preview and its free quota is unverified). Gemini paid tier would end the training and review terms but is not RM0 (US$5 minimum purchase shown).
+- Main risk: the training and human-review terms make this the weakest option for privacy; it fits only while data is fake, and **moving to real meals needs a provider change or the paid tier first**. Also: image + schema, quota and Malaysian-food quality are unverified.
 
 **AI integration**
 - Recommend: `EstimateProvider.estimate(text | image) → raw output + usage`; one real adapter and a fake for tests (success, bad output, timeout, error). Production refuses the fake.
@@ -274,7 +274,7 @@ Main risk of A: those content terms may conflict with limiting third-party use. 
 | Config | `AI_PROVIDER`, `AI_MODEL`, `AI_PROVIDER_KEY`, `AI_DAILY_CALL_LIMIT` and other limits from server environment |
 | Output | Strict schema, then Pydantic validation: items with name, quantity, unit, values. No totals; extra fields are dropped (AC-022). No tools |
 | Bounds (add to FR-012) | Reject non-finite numbers; >20 items; name >100 characters; per item: quantity >5000, kcal >5000, any macro >500 g |
-| Limits | 1024 output tokens (check reasoning-token use); 30 s total timeout; function limit 60 s |
+| Limits | 1024 output tokens (Gemini counts thinking tokens against the cap, so set it higher or the JSON may be cut off; check in T-01); 30 s total timeout; function limit 60 s |
 | Retry | None; disable SDK retries. A user retry is a new call |
 | Cap | 20 attempts per Malaysia day; reserve atomically in Postgres before calling; never refund; 0 disables AI; database failure means no call |
 | Usage log | Database row: time, provider, model, input type, status, latency, tokens if returned, error code; no meal text, photo or raw output |
@@ -327,13 +327,13 @@ No template was supplied; these five questions are my proposal [CONFIRM].
 ## Unresolved questions
 Since answered: sign-in (question 3; Google Authenticator codes, 2026-11-26). Since 2026-11-25: the last 8 backups are kept; the schema in [DATA-MODEL.md](DATA-MODEL.md) is approved.
 
-1. **Third-party terms:** do you accept Vercel's Hobby content-training term (after checking scope and opt-out) and the AI providers' consumer-use limits? Who confirms that your use qualifies? If not, what replaces A or Groq?
+1. **Third-party terms:** do you accept Vercel's Hobby content-training term (after checking scope and opt-out) and Gemini's free-tier training, human-review and business-use terms? Who confirms that your use qualifies? If not, what replaces A or Gemini Free?
 2. **Money:** if no free AI option qualifies or works, will you pay (breaking RM0), or ship manual logging first and drop AI from MVP?
 3. **Sign-in:** answered: Google Authenticator codes.
 4. **Backups:** can you run a weekly dump, and is losing up to a week acceptable?
 5. **Limits:** do you accept 20 AI calls a day, the added output bounds, 30-day sessions and my five threat-model questions (or do you have a template)?
 
-T-01 must also verify: routing both apps in one Vercel project, Vercel's temporary filesystem, Groq free quota and image + strict schema, estimate quality on local dishes, and cold-start times.
+T-01 must also verify: routing both apps in one Vercel project, Vercel's temporary filesystem, Gemini free quota and image + schema (and the same for the fallbacks if needed), estimate quality on local dishes, and cold-start times.
 
 ## §10 Screens (PROPOSED)
 **Update (owner, 2026-11-28):** the screens now follow a Figma Make design (brief in [FIGMA-PROMPT.md](FIGMA-PROMPT.md)): navy `#1D1A4A`, lavender `#B8B3FF`, white, thick outlines and solid offset shadows, with Nunito served by the app (`@fontsource/nunito`, OFL-1.1). [tokens.css](../frontend/src/tokens.css) is the source of truth and **replaces the colour table below**. The design's AI and saved-food screens wait for their tasks.

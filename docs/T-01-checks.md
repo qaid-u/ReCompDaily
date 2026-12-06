@@ -1,6 +1,6 @@
 # T-01 checks (started 2026-12-06)
 
-Status of each check in [TASKS.md](TASKS.md) T-01. Desk research is from official pages read by a research helper on 2026-12-06; nothing was signed up for or called. **T-01 stays unticked.**
+Status of each check in [TASKS.md](TASKS.md) T-01. **Provider changed to Gemini Free on 2026-12-06 (owner); checks 5 to 11 below were written for Groq and are redone for Gemini, with Groq and Cloudflare kept as fallbacks.** Desk research is from official pages read by a research helper on 2026-12-06; nothing was signed up for or called. **T-01 stays unticked.**
 
 | # | Check | Status | Finding / next step |
 |---|---|---|---|
@@ -20,8 +20,22 @@ Status of each check in [TASKS.md](TASKS.md) T-01. Desk research is from officia
 
 ## Needs the owner
 1. Opt out of model training (check 1) and say so here.
-2. Create a Groq account and key yourself, without paying; read the Free limits page (checks 5, 9). Never paste the key into chat or the repository; give it to me only as a local environment variable.
+2. Create a Gemini API key in Google AI Studio yourself, without paying, and read your free limits there. Never paste the key into chat or the repository; give it to me only as a local environment variable.
 3. Load the deployed app logged in and report whether `/` and `/api/v1/health` both work (check 2), or run the timing for check 12 there.
 
 ## Can do next once a key exists
-A throwaway script in the scratchpad, outside the repository, calling Groq with fake meals and generated food images: schema plus image, quota headers, quality on local dishes, response times. No retries, no stored images.
+A throwaway script in the scratchpad, outside the repository, calling Gemini with fake meals and generated food images: schema plus image, quota headers, quality on local dishes, response times. No retries, no stored images.
+
+## Gemini (chosen 2026-12-06)
+| Check | Status |
+|---|---|
+| Malaysia | Listed on aistudio.google.com/docs/available-regions; the page does not mention the free tier. Confirm at signup. |
+| Model | `gemini-3.5-flash-lite` (owner, 2026-12-06). Check: image + schema, thinking level and output cap (thinking tokens count), and compare accuracy on fake meal photos. |
+| Free quota | Unverified. Read the limits in AI Studio; Google says they are not guaranteed. |
+| Image + JSON schema | Schema supported (`minLength`/`maxLength` ignored); with images unverified. Needs one live call with a fake meal photo. |
+| Data terms | Free tier: input used to improve products, may be human-reviewed, no retention period stated. **Fake data only.** Owner to confirm the business-use wording does not block a personal app. |
+| Payment | Not needed for the free tier; some projects "need verification". |
+| Retries | Set none in the client; check how the Google SDK is configured before use. |
+| Local-dish quality, cold starts | Not started (need a key). |
+
+Moving to real meals needs a provider change (Cloudflare, Groq) or Gemini paid tier first.
