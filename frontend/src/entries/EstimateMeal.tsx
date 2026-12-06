@@ -14,6 +14,7 @@ import { IconText } from '../icons'
 import { useOnline } from '../online'
 import { summary } from './summary'
 import { ErrorText } from '../ui'
+import AiUsageMeter from './AiUsageMeter'
 import { shrinkPhoto } from './photo'
 
 type Draftable = Item & { flagged?: boolean }
@@ -47,6 +48,7 @@ export default function EstimateMeal({
   const online = useOnline()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  const [calls, setCalls] = useState(0)
   const [error, setError] = useState<string | null>(null)
   // An estimate that waits for the owner to agree that it replaces what they typed.
   const [pending, setPending] = useState<Draftable[] | null>(null)
@@ -94,6 +96,7 @@ export default function EstimateMeal({
       )
     } finally {
       setBusy(false)
+      setCalls((n) => n + 1)
     }
   }
 
@@ -143,6 +146,7 @@ export default function EstimateMeal({
       >
         <IconText icon="plus">Or estimate from a photo</IconText>
       </Button>
+      <AiUsageMeter key={calls} />
       {error && (
         <div role="alert">
           <ErrorText>{error}</ErrorText>
