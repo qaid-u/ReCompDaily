@@ -1,5 +1,5 @@
-// A past day: its type, totals, targets and meals (FR-017). Meals can be edited,
-// removed or repeated; adding one to a past day is not built yet.
+// A past day: its type, totals, targets and meals (FR-017). Meals can be added,
+// edited, removed or repeated.
 import Icon, { IconText } from '../icons'
 import { useCallback, useState } from 'react'
 import {
@@ -124,6 +124,15 @@ function PastDay({
       <h2 className="mt-6 text-xl">
         <IconText icon="meal">Meals</IconText>
       </h2>
+      {day.date < today && (
+        <a
+          className="button button-primary mt-3 flex items-center justify-center gap-2"
+          href={`#add/${day.date}`}
+        >
+          <Icon name="plus" />
+          Add meal to this day
+        </a>
+      )}
       <MealList day={meals} onRepeat={onRepeat} />
     </>
   )

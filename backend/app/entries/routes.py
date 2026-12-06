@@ -21,6 +21,8 @@ def register_entry_routes(app: FastAPI, database: Database) -> None:
 
     @app.post("/api/v1/meals", response_model=service.MealView, status_code=201)
     def create_meal(new: service.NewMeal, response: Response) -> service.MealView | JSONResponse:
+        if new.day is not None and new.day > now().date():
+            return future_date("body.day")
         try:
             with database.session() as db, db.begin():
                 meal, created = service.create_meal(db, new, now())

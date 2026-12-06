@@ -1,6 +1,7 @@
 import { getSavedFoods, type Item, type Meal } from '../api'
 import PickSaved from '../saved/PickSaved'
 import SaveMeal from '../saved/SaveMeal'
+import { formatDate } from '../targets/dates'
 import { PageTitle } from '../ui'
 import { useLoad } from '../useLoad'
 import EstimateMeal from './EstimateMeal'
@@ -10,6 +11,7 @@ import { filled, type Draft } from './useDraft'
 
 export default function AddMeal({
   draft,
+  day,
   onRepeat,
 }: {
   draft: Draft & {
@@ -17,6 +19,8 @@ export default function AddMeal({
     dirty: boolean
     fill: (items: (Item & { flagged?: boolean })[]) => void
   }
+  /** A past date to add to. Without one, the meal is for today. */
+  day?: string
   onRepeat: (meal: Meal) => void
 }) {
   // A shortcut only: if the list cannot load, estimating and typing work as before.
@@ -27,7 +31,9 @@ export default function AddMeal({
     <>
       <PageTitle icon="plus">Add meal</PageTitle>
       <p className="text-sm text-(--rc-text-muted)">
-        Not saved yet. It is saved with the time you press Save.
+        {day
+          ? `Not saved yet. It is saved on ${formatDate(day)}, at 12:00.`
+          : 'Not saved yet. It is saved with the time you press Save.'}
       </p>
       {!draft.saving && !draft.unsaved && <RecentMeals onPick={onRepeat} />}
       {free && (

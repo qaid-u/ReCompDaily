@@ -160,8 +160,12 @@ export type Month = { month: string; logged: string[]; gym: string[] }
 export const getMonth = (month: string) => request<Month>(`/calendar/${month}`)
 
 /** Sending the same ID and items again stores nothing new. */
-export const createMeal = (meal: { id: string; items: Partial<Item>[] }) =>
-  request<Meal>('/meals', meal, 'POST')
+/** `day`: a past date to add to; without it the server's time is used. */
+export const createMeal = (meal: {
+  id: string
+  items: Partial<Item>[]
+  day?: string
+}) => request<Meal>('/meals', meal, 'POST')
 
 export type EstimatedItem = Item & { flagged: boolean }
 

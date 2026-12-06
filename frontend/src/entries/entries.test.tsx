@@ -267,3 +267,38 @@ test('a save in progress locks the draft and does not move you later', async () 
   await screen.findByRole('button', { name: 'Save meal' })
   expect(input(1, 'Name').value).toBe('')
 })
+
+test('a meal for a past day is saved with that date and returns to it', async () => {
+  const past = { date: '2026-01-10', day_type: 'rest', target: null }
+  reply('GET /days/2026-01-10', { body: past })
+  reply('GET /days/2026-01-10/meals', {
+    body: { ...noMeals, date: '2026-01-10' },
+  })
+  reply('POST /meals', { status: 201, body: meal })
+  go('#history/2026-01-10')
+  render(<App />)
+  const link = await screen.findByRole('link', {
+    name: 'Add meal to this day',
+  })
+  expect(link.getAttribute('href')).toBe('#add/2026-01-10')
+
+  fireEvent.click(link)
+  await screen.findByText(/It is saved on .*10.*12:00/)
+  fillRice()
+  press('Save meal')
+
+  await screen.findByText('✓ Meal saved')
+  expect(saves()[0]).toMatchObject({ day: '2026-01-10' })
+  expect(window.location.hash).toBe('#history/2026-01-10')
+})
+
+test('adding to today sends no date', async () => {
+  reply('POST /meals', { status: 201, body: meal })
+  await openAdd()
+  fillRice()
+
+  press('Save meal')
+
+  await screen.findByText('✓ Meal saved')
+  expect(saves()[0]).not.toHaveProperty('day')
+})
