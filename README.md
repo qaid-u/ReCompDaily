@@ -32,7 +32,7 @@ AI provider: not connected yet; will sit behind backend/app/ai (fake provider on
 
 Totals and progress are computed by code from stored items, never stored or taken from an AI. Nutrition values are `numeric`/`Decimal`, never float. Times are stored in UTC and each record's day is its `Asia/Kuala_Lumpur` date.
 
-**Data**: Alembic migrations `0001`-`0007` in `backend/alembic/versions` are the only way the schema changes. Tables are in [docs/DATA-MODEL.md](docs/DATA-MODEL.md). Row level security is on for every table, as a second guard in case the Data API is turned on.
+**Data**: Alembic migrations `0001`-`0008` in `backend/alembic/versions` are the only way the schema changes. Tables are in [docs/DATA-MODEL.md](docs/DATA-MODEL.md). Row level security is on for every table, as a second guard in case the Data API is turned on.
 
 **Not built yet**: sign-in, AI text and photo estimates, saved foods, database dump backups. See [docs/TASKS.md](docs/TASKS.md) and the decisions in [docs/adr](docs/adr).
 
@@ -175,7 +175,7 @@ The backend reads `.env` in the repository root; real environment variables take
 | `AI_PROVIDER` | Only `fake` so far; refused in production | `fake` |
 | `AI_PROVIDER_KEY` | AI key, server only. Never use a `VITE_` prefix | none |
 | `AI_MODEL` | Model name | empty |
-| `AI_DAILY_CALL_LIMIT` | Daily AI calls; 0 disables. Not enforced until T-09 | 0 |
+| `AI_DAILY_CALL_LIMIT` | Daily AI calls, counted in the database; 0 disables | 0 |
 | `APP_ORIGIN` | Browser address of the app; writes must come from it | writes refused |
 | `TEST_DATABASE_URL` | Tests only, read from the terminal, not `.env` | database tests fail |
 

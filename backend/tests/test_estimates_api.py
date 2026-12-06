@@ -1,17 +1,21 @@
 """POST /api/v1/estimates (FR-009, FR-012; AC-017, 019, 020, 022). FakeProvider only."""
 
 import json
+from datetime import date
 from decimal import Decimal
 from typing import Any
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 
 from app.ai.estimate import BadOutput, read_output
 from app.ai.fake import FakeMode, FakeProvider
 from app.ai.provider import MealInput, ProviderResult
 from app.ai.routes import register_ai_routes
+from app.ai.usage import Status
 from app.errors import install_error_handlers
 from tests.helpers import make_settings
 
@@ -36,11 +40,39 @@ class Canned(FakeProvider):
         return ProviderResult(raw_output=self.output, model="fake")
 
 
-def client(provider: FakeProvider, limit: int = 20) -> TestClient:
+class MemoryMeter:
+    """The cap in memory. The Postgres version is tested in test_ai_usage.py."""
+
+    def __init__(self, used: int = 0, broken: bool = False) -> None:
+        self.used = used
+        self.broken = broken
+        self.finished: list[tuple[Status, str | None]] = []
+
+    def reserve(self, day: date, limit: int, provider: str, model: str) -> UUID | None:
+        if self.broken:
+            raise OperationalError("select", {}, Exception("down"))
+        if self.used >= limit:
+            return None
+        self.used += 1
+        return uuid4()
+
+    def finish(
+        self,
+        log_id: UUID,
+        status: Status,
+        latency_ms: int,
+        tokens_in: int | None = None,
+        tokens_out: int | None = None,
+        error_code: str | None = None,
+    ) -> None:
+        self.finished.append((status, error_code))
+
+
+def client(provider: FakeProvider, limit: int = 20, meter: MemoryMeter | None = None) -> TestClient:
     app = FastAPI()
     install_error_handlers(app)
     settings = make_settings(ai_daily_call_limit=limit)
-    register_ai_routes(app, settings, lambda _: provider)
+    register_ai_routes(app, settings, meter or MemoryMeter(), lambda _: provider)
     return TestClient(app)
 
 
@@ -178,3 +210,54 @@ def test_the_provider_gets_only_the_meal_text() -> None:
 
     client(Spy()).post("/api/v1/estimates", json={"text": " rice and egg "})
     assert seen == [MealInput(text="rice and egg")]
+
+
+def test_at_the_cap_no_call_is_made_and_the_message_gives_the_reset() -> None:
+    provider, meter = FakeProvider(), MemoryMeter(used=20)
+    response = client(provider, meter=meter).post("/api/v1/estimates", json={"text": "rice"})
+    assert response.status_code == 429
+    assert response.json()["code"] == "ai_cap_reached"
+    assert "midnight, Malaysia time" in response.json()["title"]
+    assert provider.calls == 0
+    assert meter.finished == []
+
+
+def test_every_failure_counts_and_the_cap_then_stops_calls() -> None:
+    provider, meter = FakeProvider("error"), MemoryMeter()
+    web = client(provider, limit=3, meter=meter)
+    codes = [web.post("/api/v1/estimates", json={"text": "rice"}).status_code for _ in range(5)]
+    assert codes == [502, 502, 502, 429, 429]
+    assert (provider.calls, meter.used) == (3, 3)
+
+
+@pytest.mark.parametrize(
+    ("mode", "status", "error_code"),
+    [
+        ("success", "ok", None),
+        ("bad_output", "rejected", "bad_output"),
+        ("timeout", "timeout", "timeout"),
+        ("error", "error", "provider_error"),
+    ],
+)
+def test_each_call_is_logged_once_with_its_outcome(
+    mode: FakeMode, status: Status, error_code: str | None
+) -> None:
+    meter = MemoryMeter()
+    client(FakeProvider(mode), meter=meter).post("/api/v1/estimates", json={"text": "rice"})
+    assert meter.finished == [(status, error_code)]
+
+
+def test_if_the_cap_cannot_be_checked_no_call_is_made() -> None:
+    provider = FakeProvider()
+    response = client(provider, meter=MemoryMeter(broken=True)).post(
+        "/api/v1/estimates", json={"text": "rice"}
+    )
+    assert (response.status_code, response.json()["code"]) == (503, "ai_unavailable")
+    assert provider.calls == 0
+
+
+def test_a_disabled_or_invalid_request_reserves_nothing() -> None:
+    meter = MemoryMeter()
+    client(FakeProvider(), limit=0, meter=meter).post("/api/v1/estimates", json={"text": "rice"})
+    client(FakeProvider(), meter=meter).post("/api/v1/estimates", json={"text": ""})
+    assert meter.used == 0

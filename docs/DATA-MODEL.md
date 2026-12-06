@@ -15,8 +15,8 @@ PostgreSQL; Alembic migrations are the schema's source. Columns are **NOT NULL u
 | `saved_food` (FR-015) | `id`; `name varchar(100)` non-blank; `name_key text unique` non-blank; `created_at ts`. A reusable meal |
 | `saved_food_item` (FR-015–016) | `id`; `saved_food_id`; `position`, `name`, `quantity`, `unit`, `M`, `deleted_at?` as in `meal_item` |
 | `weight_log` (FR-018) | `local_date` PK; `weight_kg numeric(5,2)` >0 and ≤500 |
-| `ai_daily_counter` (FR-014) | `local_date` PK; `attempts int` ≥0 |
-| `ai_usage_log` (§7) | `id`; `created_at ts`; `local_date`; `provider, model text`; `input_type` in (`text`,`photo`); `status` in (`reserved`,`ok`,`rejected`,`timeout`,`error`); `latency_ms int?`, `tokens_in int?`, `tokens_out int?` (all ≥0); `error_code text?` |
+| `ai_daily_counter` (FR-014, migration `0008`) | `local_date` PK; `attempts int` ≥0 |
+| `ai_usage_log` (§7, migration `0008`) | `id`; `created_at ts`; `local_date`; `provider, model text`; `input_type` in (`text`,`photo`); `status` in (`reserved`,`ok`,`rejected`,`timeout`,`error`); `latency_ms int?`, `tokens_in int?`, `tokens_out int?` (all ≥0); `error_code text?` |
 
 **Dropped:** timezone setting (fixed zone); `confidence` (no requirement); `grams` (replaced by quantity + unit; grams is a unit); stored totals; review flag (computed); photo fields; recent-use tracking; saved-food link on meals (values are copied).
 **Added:** sessions, target history, day settings, saved-food items and the cap counter.
