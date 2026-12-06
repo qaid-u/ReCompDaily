@@ -59,7 +59,12 @@ export function valuesFor(loaded: Item, quantity: string, unit: string) {
 }
 
 /** An item being typed. `loaded` is the saved item that its values scale from. */
-export type DraftItem = Item & { id: string; loaded?: Item }
+export type DraftItem = Item & {
+  id: string
+  loaded?: Item
+  /** An AI estimate whose calories do not match its macros, until a value is typed. */
+  flagged?: boolean
+}
 
 /** The item after the owner types in one field. */
 export function typed(
@@ -68,6 +73,7 @@ export function typed(
   text: string,
 ): DraftItem {
   const next = { ...item, [field]: text }
+  if (VALUES.some((value) => value === field)) delete next.flagged
   if (!item.loaded || field === 'name') return next
   if (field === 'quantity' || field === 'unit') {
     return { ...next, ...valuesFor(item.loaded, next.quantity, next.unit) }

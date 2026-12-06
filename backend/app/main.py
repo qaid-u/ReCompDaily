@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from app.ai.routes import register_ai_routes
 from app.config import Settings, get_settings
 from app.db import Database
 from app.entries.routes import register_entry_routes
@@ -35,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_export_routes(app, database)
     register_progress_routes(app, database)
     register_weight_routes(app, database)
+    register_ai_routes(app, settings)
 
     # Added last, so it is outermost and runs before anything else.
     app.add_middleware(RequestGuard, settings=settings)

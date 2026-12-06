@@ -1,6 +1,6 @@
 # ReComp
 
-Personal food-logging PWA. So far you can set daily targets, mark a day as gym or rest, type in meals, see, edit, repeat, rate and remove them, look back at past days, log your weight, follow your streak, level and badges, and download your records. AI estimates are not built yet. **It has no sign-in: run it only on your own computer, with fake data** (see [No sign-in](#no-sign-in)). Use fake data only until the terms checks in [docs/TASKS.md](docs/TASKS.md) (T-01) pass.
+Personal food-logging PWA. So far you can set daily targets, mark a day as gym or rest, type in meals, see, edit, repeat, rate and remove them, look back at past days, log your weight, follow your streak, level and badges, and download your records. A text description can be turned into a draft by Gemini (local use only, see `.env.example`); photo estimates are not built yet. **It has no sign-in: run it only on your own computer, with fake data** (see [No sign-in](#no-sign-in)). Use fake data only until the terms checks in [docs/TASKS.md](docs/TASKS.md) (T-01) pass.
 
 ## Architecture
 One repository, one Vercel project, one address. A React PWA is served at `/` and a FastAPI app at `/api/v1`, both from [vercel.json](vercel.json) as two services. Only the backend talks to the database, and only the backend will call an AI provider.

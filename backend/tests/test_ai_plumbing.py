@@ -53,6 +53,11 @@ def test_defaults_fail_closed() -> None:
         build_provider(defaults)
 
 
+def test_gemini_needs_a_key_and_a_model() -> None:
+    with pytest.raises(RuntimeError, match="AI_PROVIDER_KEY"):
+        build_provider(settings(app_env="test", ai_provider="gemini"))
+
+
 def test_unknown_provider_is_refused() -> None:
     with pytest.raises(RuntimeError):
         build_provider(settings(app_env="test", ai_provider="other"))

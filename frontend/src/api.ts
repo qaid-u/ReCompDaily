@@ -59,12 +59,14 @@ const request = <T>(
   path: string,
   body?: unknown,
   method = body === undefined ? 'GET' : 'PUT',
-) => tracked(() => send<T>(path, body, method))
+  timeout = 20_000,
+) => tracked(() => send<T>(path, body, method, timeout))
 
 async function send<T>(
   path: string,
   body: unknown,
   method: string,
+  timeout: number,
 ): Promise<T> {
   let response: Response
   let data: unknown
@@ -72,7 +74,7 @@ async function send<T>(
     response = await fetch(`/api/v1${path}`, {
       method,
       cache: 'no-store',
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(timeout),
       ...(body !== undefined && {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -158,6 +160,12 @@ export const getMonth = (month: string) => request<Month>(`/calendar/${month}`)
 /** Sending the same ID and items again stores nothing new. */
 export const createMeal = (meal: { id: string; items: Partial<Item>[] }) =>
   request<Meal>('/meals', meal, 'POST')
+
+export type EstimatedItem = Item & { flagged: boolean }
+
+/** A draft from meal text. Saves nothing. The server allows the provider 30 seconds. */
+export const estimateMeal = (text: string) =>
+  request<{ items: EstimatedItem[] }>('/estimates', { text }, 'POST', 35_000)
 
 export const getMeal = (id: string) => request<Meal>(`/meals/${id}`)
 
