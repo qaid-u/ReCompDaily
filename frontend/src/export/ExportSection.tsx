@@ -24,6 +24,7 @@ const summary = (counts: ExportCounts) =>
     count(counts.target_sets, 'target set'),
     count(counts.day_settings, 'day type'),
     count(counts.weights, 'weight'),
+    count(counts.saved_foods, 'saved food'),
   ].join(', ')
 
 export default function ExportSection() {
@@ -79,7 +80,7 @@ export default function ExportSection() {
       </h2>
       <p>
         One JSON file with every meal, including removed ones, your target
-        history, your day types and your weights.
+        history, your day types, your weights and your saved foods.
       </p>
       <p>
         The file holds health data and is not encrypted, so keep it private. The

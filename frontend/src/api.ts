@@ -198,12 +198,33 @@ export const getWeights = () => request<Weights>('/weights')
 export const saveWeight = (date: string, weight: string) =>
   request<Weights>(`/weights/${date}`, { weight_kg: weight })
 
+/** A meal kept for reuse. `name_key` is the name as the match rule reads it. */
+export type SavedFood = {
+  id: string
+  name: string
+  name_key: string
+  items: SavedItem[]
+  totals: Totals
+}
+
+export const getSavedFoods = () => request<SavedFood[]>('/saved-foods')
+
+/** Saves a copy of the items under a name. It does not log a meal. */
+export const saveSavedFood = (food: { name: string; items: Partial<Item>[] }) =>
+  request<SavedFood>('/saved-foods', food, 'POST')
+
+/** The same rule as the backend's: lower case, trimmed, spaces made one. */
+export const nameKey = (name: string) =>
+  name.trim().replace(/\s+/g, ' ').toLowerCase()
+
 export type ExportCounts = {
   meals: number
   meal_items: number
   target_sets: number
   day_settings: number
   weights: number
+  saved_foods: number
+  saved_food_items: number
 }
 export type ExportFile = { name: string; text: string; counts: ExportCounts }
 
@@ -218,6 +239,7 @@ function readExport(text: string): ExportFile {
     target_sets: unknown[]
     day_settings: unknown[]
     weights: unknown[]
+    saved_foods: { items: unknown[] }[]
   }
   const found: ExportCounts = {
     meals: file.meals.length,
@@ -225,11 +247,16 @@ function readExport(text: string): ExportFile {
     target_sets: file.target_sets.length,
     day_settings: file.day_settings.length,
     weights: file.weights.length,
+    saved_foods: file.saved_foods.length,
+    saved_food_items: file.saved_foods.reduce(
+      (sum, food) => sum + food.items.length,
+      0,
+    ),
   }
   const names = Object.keys(found) as (keyof ExportCounts)[]
   if (
     file.format !== 'recomp-export' ||
-    file.version !== 2 ||
+    file.version !== 3 ||
     names.some((name) => found[name] !== file.counts[name])
   ) {
     throw new ApiError('incomplete_export')

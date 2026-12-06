@@ -5,13 +5,18 @@ import {
   ApiError,
   estimateMeal,
   estimatePhoto,
-  type EstimatedItem,
+  nameKey,
+  type Item,
+  type SavedFood,
 } from '../api'
 import Button from '../effects/Button'
 import { IconText } from '../icons'
 import { useOnline } from '../online'
+import { summary } from './summary'
 import { ErrorText } from '../ui'
 import { shrinkPhoto } from './photo'
+
+type Draftable = Item & { flagged?: boolean }
 
 const MAX_TEXT = 500
 
@@ -30,23 +35,42 @@ const FAILURE: Record<string, string> = {
 
 export default function EstimateMeal({
   dirty,
+  saved,
   onUse,
 }: {
   /** Something is already typed below. */
   dirty: boolean
-  onUse: (items: EstimatedItem[]) => void
+  /** Saved foods, for the exact-name match that needs no AI call. */
+  saved: SavedFood[]
+  onUse: (items: Draftable[]) => void
 }) {
   const online = useOnline()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // An estimate that waits for the owner to agree that it replaces what they typed.
-  const [pending, setPending] = useState<EstimatedItem[] | null>(null)
+  const [pending, setPending] = useState<Draftable[] | null>(null)
+
+  // A saved food named like the text: offered instead of an estimate (FR-015).
+  const [offer, setOffer] = useState<SavedFood | null>(null)
 
   const picker = useRef<HTMLInputElement>(null)
 
+  function choose(items: Draftable[]) {
+    if (dirty) setPending(items)
+    else onUse(items)
+  }
+
   async function estimate() {
     if (busy || !text.trim()) return
+    const match = saved.find((food) => food.name_key === nameKey(text))
+    if (match) {
+      setError(null)
+      setPending(null)
+      setOffer(match)
+      return
+    }
+    setOffer(null)
     await run(() => estimateMeal(text.trim()))
   }
 
@@ -55,14 +79,12 @@ export default function EstimateMeal({
     await run(async () => estimatePhoto(await shrinkPhoto(file)))
   }
 
-  async function run(ask: () => Promise<{ items: EstimatedItem[] }>) {
+  async function run(ask: () => Promise<{ items: Draftable[] }>) {
     setBusy(true)
     setError(null)
     setPending(null)
     try {
-      const { items } = await ask()
-      if (dirty) setPending(items)
-      else onUse(items)
+      choose((await ask()).items)
     } catch (failure) {
       const code = failure instanceof ApiError ? failure.code : ''
       // A failed estimate is never retried by itself.
@@ -120,6 +142,22 @@ export default function EstimateMeal({
       {error && (
         <div role="alert">
           <ErrorText>{error}</ErrorText>
+        </div>
+      )}
+      {offer && (
+        <div role="group" aria-label="Saved food found" className="space-y-2">
+          <p className="font-extrabold">
+            You have a saved food named {offer.name}: {summary(offer.totals)}.
+            No estimate was made.
+          </p>
+          <Button
+            onClick={() => {
+              choose(offer.items)
+              setOffer(null)
+            }}
+          >
+            <IconText icon="check">Use saved food</IconText>
+          </Button>
         </div>
       )}
       {pending && (
