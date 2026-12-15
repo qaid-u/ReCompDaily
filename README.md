@@ -2,6 +2,29 @@
 
 Personal food-logging PWA. So far you can set daily targets, mark a day as gym or rest, type in meals or get a draft from a text description or a photo, see, edit, repeat, rate, save and remove them, look back at past days, log your weight, follow your streak, level and badges, and download your records. Gemini makes the drafts (see `.env.example`), with a daily cap of 20 calls and a usage meter on the Add meal screen. **It has no sign-in: keep it behind Vercel Authentication or on your own computer, with fake data** (see [No sign-in](#no-sign-in)). Use fake data only until the terms checks in [docs/TASKS.md](docs/TASKS.md) (T-01) pass.
 
+## Demo
+
+<video controls muted preload="metadata" width="430">
+  <source src="docs/demo/recomp-demo.webm" type="video/webm">
+</video>
+
+[Download or open the demo video](docs/demo/recomp-demo.webm)
+
+## Screenshots
+
+<p>
+  <img src="docs/screenshots/today.png" alt="ReComp Today screen" width="430">
+  <img src="docs/screenshots/add-meal.png" alt="ReComp Add meal screen" width="430">
+</p>
+<p>
+  <img src="docs/screenshots/history.png" alt="ReComp History screen" width="430">
+  <img src="docs/screenshots/progress.png" alt="ReComp Progress and badges screen" width="430">
+</p>
+<p>
+  <img src="docs/screenshots/weight.png" alt="ReComp Weight screen" width="430">
+  <img src="docs/screenshots/settings.png" alt="ReComp Settings screen" width="430">
+</p>
+
 ## Architecture
 One repository, one Vercel project, one address. A React PWA is served at `/` and a FastAPI app at `/api/v1`, both from [vercel.json](vercel.json) as two services. Only the backend talks to the database, and only the backend calls the AI provider.
 
