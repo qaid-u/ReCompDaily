@@ -4,6 +4,7 @@ import { getTargets } from '../api'
 import { Switch, Tabs, type Options } from '../effects/choices'
 import { setAnimations, useAnimationsSetting } from '../effects/loader'
 import ExportSection from '../export/ExportSection'
+import { openGuide } from '../guide/open'
 import { LoadError, Loading, PageTitle } from '../ui'
 import { useLoad } from '../useLoad'
 import TargetsForm from './TargetsForm'
@@ -70,6 +71,9 @@ function AppSettings() {
   const animations = useAnimationsSetting()
   return (
     <>
+      <button type="button" className="button mt-4 w-full" onClick={openGuide}>
+        Show the tutorial
+      </button>
       <section aria-labelledby="animations" className="mt-4">
         <h2 id="animations" className="text-xl">
           <IconText icon="sparkles">Animations</IconText>

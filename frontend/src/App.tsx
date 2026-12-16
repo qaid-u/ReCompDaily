@@ -6,6 +6,7 @@ import {
 } from 'react'
 import type { Meal } from './api'
 import { Toaster, type Message } from './effects/feedback'
+import Guide from './guide/Guide'
 import History from './history/History'
 import AddMeal from './entries/AddMeal'
 import ReplaceDraft from './entries/ReplaceDraft'
@@ -157,6 +158,7 @@ export default function App() {
   return (
     <div className="mx-auto max-w-md">
       <BusyBar />
+      <Guide />
       <main className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-28">
         <OfflineBanner />
         <Unconfirmed notes={notes} />
